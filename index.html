@@ -641,6 +641,11 @@ const ETAPAS = [
   { key: 'descartado', label: 'Descartado', cls: 'etapa-descartado', chip: 'chip-descartado' },
 ];
 
+// --- Escapado de datos de usuario (evita XSS) ---
+const esc = v => String(v ?? '').replace(/[&<>"'`]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[ch]));
+const safeColor = v => /^#[0-9a-fA-F]{3,8}$/.test(String(v||'')) ? v : '#888888';
+const safeKey = v => String(v ?? '').replace(/[^a-zA-Z0-9_-]/g, '');
+
 const fmtFecha = d => new Date(d).toLocaleDateString('es-AR', { day:'2-digit', month:'short', year:'numeric' });
 const fmtHora = d => new Date(d).toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit' });
 
@@ -673,7 +678,7 @@ async function loadAll() {
     document.getElementById('count-clientes').textContent = state.clientes.length;
     render();
   } catch(e) {
-    document.getElementById('content').innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><p>Error al conectar con la base de datos.<br><small>${e.message}</small></p></div>`;
+    document.getElementById('content').innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><p>Error al conectar con la base de datos.<br><small>${esc(e.message)}</small></p></div>`;
   }
 }
 
@@ -720,10 +725,10 @@ function renderDashboard() {
     <div style="margin-top:24px">
       <div style="font-size:15px;font-weight:700;margin-bottom:14px;">Últimos clientes ingresados</div>
       ${state.clientes.slice(0,5).map(c => `
-        <div style="background:var(--white);border:1px solid var(--line);border-radius:9px;padding:13px 16px;margin-bottom:8px;display:flex;align-items:center;gap:14px;cursor:pointer;" onclick="verCliente('${c.id}')">
-          <div style="flex:1"><div style="font-weight:600;font-size:14px">${c.nombre} ${c.apellido||''}</div><div style="font-size:12px;color:var(--gray)">${c.origen||'Sin origen'} · ${fmtFecha(c.created_at)}</div></div>
-          <span class="chip chip-${c.etapa}">${ETAPAS.find(e=>e.key===c.etapa)?.label||c.etapa}</span>
-          ${c.temperatura ? `<span class="chip chip-temp-${c.temperatura}">${c.temperatura}</span>` : ''}
+        <div style="background:var(--white);border:1px solid var(--line);border-radius:9px;padding:13px 16px;margin-bottom:8px;display:flex;align-items:center;gap:14px;cursor:pointer;" onclick="verCliente('${esc(c.id)}')">
+          <div style="flex:1"><div style="font-weight:600;font-size:14px">${esc(c.nombre)} ${esc(c.apellido)}</div><div style="font-size:12px;color:var(--gray)">${esc(c.origen||'Sin origen')} · ${fmtFecha(c.created_at)}</div></div>
+          <span class="chip chip-${safeKey(c.etapa)}">${esc(ETAPAS.find(e=>e.key===c.etapa)?.label||c.etapa)}</span>
+          ${c.temperatura ? `<span class="chip chip-temp-${safeKey(c.temperatura)}">${esc(c.temperatura)}</span>` : ''}
         </div>
       `).join('') || '<div class="empty-state" style="padding:30px"><p>No hay clientes aún. ¡Cargá el primero!</p></div>'}
     </div>
@@ -772,20 +777,20 @@ function renderFilasClientes(lista) {
     const etiquetas = state.clienteEtiquetas.filter(ce => ce.cliente_id === c.id).map(ce => state.etiquetas.find(e => e.id === ce.etiqueta_id)).filter(Boolean);
     return `
     <tr>
-      <td class="td-name" style="cursor:pointer" onclick="verCliente('${c.id}')">
-        ${c.nombre} ${c.apellido||''}
-        ${etiquetas.length ? `<div style="margin-top:5px;display:flex;gap:4px;flex-wrap:wrap">${etiquetas.map(e=>`<span style="background:${e.color};color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600">${e.nombre}</span>`).join('')}</div>` : ''}
+      <td class="td-name" style="cursor:pointer" onclick="verCliente('${esc(c.id)}')">
+        ${esc(c.nombre)} ${esc(c.apellido)}
+        ${etiquetas.length ? `<div style="margin-top:5px;display:flex;gap:4px;flex-wrap:wrap">${etiquetas.map(e=>`<span style="background:${safeColor(e.color)};color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600">${esc(e.nombre)}</span>`).join('')}</div>` : ''}
       </td>
-      <td><div>${c.telefono||'—'}</div><div class="td-sub">${c.email||'—'}</div></td>
-      <td>${c.origen||'—'}</td>
-      <td><span class="chip chip-${c.etapa}">${etapa?.label||c.etapa}</span></td>
-      <td>${c.temperatura ? `<span class="chip chip-temp-${c.temperatura}">${c.temperatura}</span>` : '—'}</td>
+      <td><div>${esc(c.telefono||'—')}</div><div class="td-sub">${esc(c.email||'—')}</div></td>
+      <td>${esc(c.origen||'—')}</td>
+      <td><span class="chip chip-${safeKey(c.etapa)}">${esc(etapa?.label||c.etapa)}</span></td>
+      <td>${c.temperatura ? `<span class="chip chip-temp-${safeKey(c.temperatura)}">${esc(c.temperatura)}</span>` : '—'}</td>
       <td><div>${fmtFecha(c.created_at)}</div></td>
       <td>
         <div style="display:flex;gap:6px">
-          <button class="btn btn-sm btn-secondary" onclick="verCliente('${c.id}')">Ver</button>
-          <button class="btn btn-sm btn-primary" onclick="editarCliente('${c.id}')">Editar</button>
-          <button class="btn btn-sm btn-danger" onclick="eliminarCliente('${c.id}')" title="Eliminar cliente">🗑</button>
+          <button class="btn btn-sm btn-secondary" onclick="verCliente('${esc(c.id)}')">Ver</button>
+          <button class="btn btn-sm btn-primary" onclick="editarCliente('${esc(c.id)}')">Editar</button>
+          <button class="btn btn-sm btn-danger" onclick="eliminarCliente('${esc(c.id)}')" title="Eliminar cliente">🗑</button>
         </div>
       </td>
     </tr>`;
@@ -818,9 +823,9 @@ function renderEmbudo() {
             </div>
             <div class="embudo-body">
               ${clientes.length ? clientes.map(c => `
-                <div class="embudo-card" onclick="verCliente('${c.id}')">
-                  <div class="embudo-card-name">${c.nombre} ${c.apellido||''}</div>
-                  <div class="embudo-card-meta">${c.origen||'Sin origen'} · ${c.temperatura||''}</div>
+                <div class="embudo-card" onclick="verCliente('${esc(c.id)}')">
+                  <div class="embudo-card-name">${esc(c.nombre)} ${esc(c.apellido)}</div>
+                  <div class="embudo-card-meta">${esc(c.origen||'Sin origen')} · ${esc(c.temperatura)}</div>
                 </div>
               `).join('') : `<div class="embudo-empty">Sin clientes</div>`}
             </div>
@@ -843,10 +848,10 @@ function renderEtiquetas() {
           ${state.etiquetas.length ? state.etiquetas.map(e => {
             const count = state.clienteEtiquetas.filter(ce => ce.etiqueta_id === e.id).length;
             return `<tr>
-              <td><span class="etiqueta-chip" style="background:${e.color}">${e.nombre}</span></td>
-              <td><span style="font-family:monospace;font-size:12px;color:var(--gray)">${e.color}</span></td>
+              <td><span class="etiqueta-chip" style="background:${safeColor(e.color)}">${esc(e.nombre)}</span></td>
+              <td><span style="font-family:monospace;font-size:12px;color:var(--gray)">${esc(e.color)}</span></td>
               <td>${count} cliente${count !== 1 ? 's' : ''}</td>
-              <td><button class="btn btn-sm btn-danger" onclick="eliminarEtiqueta('${e.id}')">Eliminar</button></td>
+              <td><button class="btn btn-sm btn-danger" onclick="eliminarEtiqueta('${esc(e.id)}')">Eliminar</button></td>
             </tr>`;
           }).join('') : `<tr><td colspan="4"><div class="empty-state" style="padding:40px"><div class="empty-icon">🏷️</div><p>No hay etiquetas aún. ¡Creá la primera!</p></div></td></tr>`}
         </tbody>
@@ -866,15 +871,15 @@ function renderDetalle(clienteId) {
   return `
     <div style="margin-bottom:16px;display:flex;align-items:center;gap:12px">
       <button class="btn btn-secondary btn-sm" onclick="state.clienteDetalle=null;render()">← Volver</button>
-      <div style="font-size:18px;font-weight:700">${c.nombre} ${c.apellido||''}</div>
-      <span class="chip chip-${c.etapa}">${etapa?.label||c.etapa}</span>
-      ${c.temperatura ? `<span class="chip chip-temp-${c.temperatura}">${c.temperatura}</span>` : ''}
+      <div style="font-size:18px;font-weight:700">${esc(c.nombre)} ${esc(c.apellido)}</div>
+      <span class="chip chip-${safeKey(c.etapa)}">${esc(etapa?.label||c.etapa)}</span>
+      ${c.temperatura ? `<span class="chip chip-temp-${safeKey(c.temperatura)}">${esc(c.temperatura)}</span>` : ''}
       <div style="margin-left:auto;display:flex;gap:8px">
-        <button class="btn btn-secondary btn-sm" onclick="editarCliente('${c.id}')">✏️ Editar</button>
-        <button class="btn btn-danger btn-sm" onclick="eliminarCliente('${c.id}')">🗑 Eliminar</button>
-        <button class="btn btn-primary btn-sm" onclick="abrirHistorial('${c.id}')">+ Registrar contacto</button>
-        <button class="btn btn-sm" style="background:#25D366;color:#fff" onclick="abrirWhatsApp('${c.telefono||''}','${c.nombre}')">💬 WhatsApp</button>
-        ${c.email ? `<button class="btn btn-sm" style="background:#4A90D9;color:#fff" onclick="abrirMail('${c.email}','${c.nombre}')">✉️ Email</button>` : ''}
+        <button class="btn btn-secondary btn-sm" onclick="editarCliente('${esc(c.id)}')">✏️ Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarCliente('${esc(c.id)}')">🗑 Eliminar</button>
+        <button class="btn btn-primary btn-sm" onclick="abrirHistorial('${esc(c.id)}')">+ Registrar contacto</button>
+        <button class="btn btn-sm" style="background:#25D366;color:#fff" onclick="abrirWhatsApp('${esc(c.id)}')">💬 WhatsApp</button>
+        ${c.email ? `<button class="btn btn-sm" style="background:#4A90D9;color:#fff" onclick="abrirMail('${esc(c.id)}')">✉️ Email</button>` : ''}
       </div>
     </div>
     <div class="detail-grid">
@@ -882,19 +887,19 @@ function renderDetalle(clienteId) {
         <div class="detail-card">
           <h3>Datos del cliente</h3>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-            <div class="detail-field"><div class="detail-label">Teléfono</div><div class="detail-value">${c.telefono||'—'}</div></div>
-            <div class="detail-field"><div class="detail-label">Email</div><div class="detail-value">${c.email||'—'}</div></div>
-            <div class="detail-field"><div class="detail-label">Origen</div><div class="detail-value">${c.origen||'—'}</div></div>
+            <div class="detail-field"><div class="detail-label">Teléfono</div><div class="detail-value">${esc(c.telefono||'—')}</div></div>
+            <div class="detail-field"><div class="detail-label">Email</div><div class="detail-value">${esc(c.email||'—')}</div></div>
+            <div class="detail-field"><div class="detail-label">Origen</div><div class="detail-value">${esc(c.origen||'—')}</div></div>
             <div class="detail-field"><div class="detail-label">Ingreso</div><div class="detail-value">${fmtFecha(c.created_at)}</div></div>
           </div>
-          ${c.notas ? `<div class="detail-field" style="margin-top:12px"><div class="detail-label">Notas</div><div class="detail-value" style="white-space:pre-wrap">${c.notas}</div></div>` : ''}
+          ${c.notas ? `<div class="detail-field" style="margin-top:12px"><div class="detail-label">Notas</div><div class="detail-value" style="white-space:pre-wrap">${esc(c.notas)}</div></div>` : ''}
         </div>
         <div class="detail-card">
           <h3>Historial de contactos</h3>
           ${hist.length ? hist.map(h => `
             <div class="historial-item">
-              <div class="historial-tipo">${h.tipo}</div>
-              <div class="historial-desc">${h.descripcion}</div>
+              <div class="historial-tipo">${esc(h.tipo)}</div>
+              <div class="historial-desc">${esc(h.descripcion)}</div>
               <div class="historial-fecha">${fmtFecha(h.created_at)} · ${fmtHora(h.created_at)}</div>
             </div>
           `).join('') : '<div style="color:var(--gray-light);font-size:13px;padding:10px 0">Sin contactos registrados aún.</div>'}
@@ -905,7 +910,7 @@ function renderDetalle(clienteId) {
           <h3>Etapa del embudo</h3>
           <div style="display:flex;flex-direction:column;gap:6px">
             ${ETAPAS.map(etapa => `
-              <div onclick="cambiarEtapa('${c.id}','${etapa.key}')" style="padding:9px 13px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;border:2px solid ${c.etapa===etapa.key?'var(--teal)':'var(--line)'};background:${c.etapa===etapa.key?'var(--teal-soft)':'var(--white)'};color:${c.etapa===etapa.key?'var(--teal)':'var(--gray)'};transition:all .12s">
+              <div onclick="cambiarEtapa('${esc(c.id)}','${etapa.key}')" style="padding:9px 13px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;border:2px solid ${c.etapa===etapa.key?'var(--teal)':'var(--line)'};background:${c.etapa===etapa.key?'var(--teal-soft)':'var(--white)'};color:${c.etapa===etapa.key?'var(--teal)':'var(--gray)'};transition:all .12s">
                 ${c.etapa===etapa.key?'✓ ':''}${etapa.label}
               </div>
             `).join('')}
@@ -914,12 +919,12 @@ function renderDetalle(clienteId) {
         <div class="detail-card">
           <h3>Etiquetas</h3>
           <div class="etiquetas-wrap" style="margin-bottom:12px">
-            ${etiquetasCliente.map(e => `<span class="etiqueta-chip" style="background:${e.color}">${e.nombre} <span class="etiqueta-remove" onclick="quitarEtiqueta('${c.id}','${e.id}')">✕</span></span>`).join('') || '<span style="font-size:12px;color:var(--gray-light)">Sin etiquetas</span>'}
+            ${etiquetasCliente.map(e => `<span class="etiqueta-chip" style="background:${safeColor(e.color)}">${esc(e.nombre)} <span class="etiqueta-remove" onclick="quitarEtiqueta('${esc(c.id)}','${esc(e.id)}')">✕</span></span>`).join('') || '<span style="font-size:12px;color:var(--gray-light)">Sin etiquetas</span>'}
           </div>
           ${etiquetasDisp.length ? `
-            <select onchange="agregarEtiqueta('${c.id}',this.value);this.value=''" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px;outline:none">
+            <select onchange="agregarEtiqueta('${esc(c.id)}',this.value);this.value=''" style="width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px;outline:none">
               <option value="">+ Agregar etiqueta...</option>
-              ${etiquetasDisp.map(e => `<option value="${e.id}">${e.nombre}</option>`).join('')}
+              ${etiquetasDisp.map(e => `<option value="${esc(e.id)}">${esc(e.nombre)}</option>`).join('')}
             </select>
           ` : '<div style="font-size:12px;color:var(--gray-light)">No hay más etiquetas disponibles.</div>'}
         </div>
@@ -1106,15 +1111,20 @@ function selectColor(el) {
   el.textContent = '✓';
 }
 
-function abrirWhatsApp(tel, nombre) {
-  const num = tel.replace(/\D/g,'');
+function abrirWhatsApp(id) {
+  const c = state.clientes.find(x => x.id === id);
+  const num = (c?.telefono || '').replace(/\D/g,'');
   if (!num) { toast('Este cliente no tiene teléfono cargado'); return; }
-  const msg = encodeURIComponent(`Hola ${nombre}, te contactamos desde Mujeres Inmobiliarias.`);
+  const msg = encodeURIComponent(`Hola ${c.nombre || ''}, te contactamos desde Mujeres Inmobiliarias.`);
   window.open(`https://wa.me/${num}?text=${msg}`, '_blank');
 }
 
-function abrirMail(email, nombre) {
-  window.open(`mailto:${email}?subject=Mujeres Inmobiliarias - Información de propiedades&body=Hola ${nombre},%0D%0A%0D%0ATe contactamos desde Mujeres Inmobiliarias.`, '_blank');
+function abrirMail(id) {
+  const c = state.clientes.find(x => x.id === id);
+  if (!c?.email) { toast('Este cliente no tiene email cargado'); return; }
+  const asunto = encodeURIComponent('Mujeres Inmobiliarias - Información de propiedades');
+  const cuerpo = encodeURIComponent(`Hola ${c.nombre || ''},\r\n\r\nTe contactamos desde Mujeres Inmobiliarias.`);
+  window.open(`mailto:${encodeURIComponent(c.email)}?subject=${asunto}&body=${cuerpo}`, '_blank');
 }
 
 initAuth();

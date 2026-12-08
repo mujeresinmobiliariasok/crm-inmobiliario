@@ -21,3 +21,10 @@ alter table public.unidades enable row level security;
 create policy cliente_unidades_auth_all on public.cliente_unidades for all to authenticated using (true) with check (true);
 create policy emprendimientos_auth_all on public.emprendimientos for all to authenticated using (true) with check (true);
 create policy unidades_auth_all on public.unidades for all to authenticated using (true) with check (true);
+
+-- Origen del lead: por qué emprendimiento o unidad ingresó el cliente
+-- (las páginas web pueden enviarlo al cargar el lead)
+alter table public.clientes
+  add column if not exists emprendimiento_origen_id uuid references public.emprendimientos(id) on delete set null,
+  add column if not exists unidad_origen_id uuid references public.unidades(id) on delete set null;
+create index if not exists clientes_emp_origen_idx on public.clientes (emprendimiento_origen_id);

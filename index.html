@@ -376,6 +376,16 @@
           <option value="descartado">Descartado</option>
         </select>
       </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Ingresó por (emprendimiento)</label>
+          <select id="f-emp-origen" onchange="llenarOrigen(this.value, '')"></select>
+        </div>
+        <div class="form-row">
+          <label>Unidad</label>
+          <select id="f-uni-origen"></select>
+        </div>
+      </div>
       <div class="form-row">
         <label>Notas</label>
         <textarea id="f-notas" placeholder="Qué busca, presupuesto, preferencias..."></textarea>
@@ -1026,6 +1036,7 @@ function renderDetalle(clienteId) {
             <div class="detail-field"><div class="detail-label">Email</div><div class="detail-value">${esc(c.email||'—')}</div></div>
             <div class="detail-field"><div class="detail-label">Origen</div><div class="detail-value">${esc(c.origen||'—')}</div></div>
             <div class="detail-field"><div class="detail-label">Ingreso</div><div class="detail-value">${fmtFecha(c.created_at)}</div></div>
+            ${renderOrigenCliente(c)}
           </div>
           ${c.notas ? `<div class="detail-field" style="margin-top:12px"><div class="detail-label">Notas</div><div class="detail-value" style="white-space:pre-wrap">${esc(c.notas)}</div></div>` : ''}
         </div>
@@ -1086,6 +1097,7 @@ function openModalNuevoCliente() {
   document.getElementById('f-temperatura').value = 'tibio';
   document.getElementById('f-etapa').value = 'nuevo';
   document.getElementById('f-notas').value = '';
+  llenarOrigen('', '');
   document.getElementById('modal-cliente-title').textContent = 'Nuevo cliente';
   openModal('modal-cliente');
 }
@@ -1102,6 +1114,7 @@ function editarCliente(id) {
   document.getElementById('f-temperatura').value = c.temperatura || 'tibio';
   document.getElementById('f-etapa').value = c.etapa || 'nuevo';
   document.getElementById('f-notas').value = c.notas || '';
+  llenarOrigen(c.emprendimiento_origen_id || '', c.unidad_origen_id || '');
   document.getElementById('modal-cliente-title').textContent = 'Editar cliente';
   openModal('modal-cliente');
 }
@@ -1119,6 +1132,8 @@ async function guardarCliente() {
     temperatura: document.getElementById('f-temperatura').value,
     etapa: document.getElementById('f-etapa').value,
     notas: document.getElementById('f-notas').value.trim(),
+    emprendimiento_origen_id: document.getElementById('f-emp-origen').value || null,
+    unidad_origen_id: document.getElementById('f-uni-origen').value || null,
   };
   try {
     if (id) {
@@ -1415,6 +1430,17 @@ function renderEmpDetalle(id) {
       ${e.descripcion ? `<div class="detail-field" style="margin-top:12px"><div class="detail-label">Descripción</div><div class="detail-value" style="white-space:pre-wrap">${esc(e.descripcion)}</div></div>` : ''}
       ${e.amenities ? `<div class="detail-field" style="margin-top:12px"><div class="detail-label">Amenities</div><div class="detail-value" style="white-space:pre-wrap">${esc(e.amenities)}</div></div>` : ''}
     </div>
+    ${(() => {
+      const leads = state.clientes.filter(c => c.emprendimiento_origen_id === e.id);
+      return `<div class="detail-card">
+        <h3>Clientes que ingresaron por este emprendimiento (${leads.length})</h3>
+        ${leads.map(c => `<div class="vinculo-item">
+          <a href="#" style="flex:1;font-weight:600;color:var(--ink)" onclick="verCliente('${safeKey(c.id)}');return false">${nombreCliente(c)}</a>
+          <span class="chip chip-${safeKey(c.etapa)}">${esc(ETAPAS.find(x => x.key === c.etapa)?.label || c.etapa)}</span>
+          <span style="font-size:12px;color:var(--gray)">${fmtFecha(c.created_at)}</span>
+        </div>`).join('') || '<div style="color:var(--gray-light);font-size:13px;padding:6px 0">Todavía no hay clientes con este origen.</div>'}
+      </div>`;
+    })()}
     <div class="table-wrap">
       <table>
         <thead><tr><th>Unidad</th><th>Tipología</th><th>m²</th><th>Precio</th><th>Estado</th><th>Clientes</th></tr></thead>
@@ -1651,6 +1677,28 @@ async function desvincular(id) {
     await api(`cliente_unidades?id=eq.${id}`, 'DELETE');
     await recargarManteniendoVista();
   } catch(e) { toast('Error: ' + e.message); }
+}
+
+// Origen del lead: emprendimiento y unidad por los que ingresó el cliente
+function llenarOrigen(empId, uniId) {
+  const se = document.getElementById('f-emp-origen'), su = document.getElementById('f-uni-origen');
+  se.innerHTML = '<option value="">Sin especificar</option>' +
+    state.emprendimientos.map(e => `<option value="${esc(e.id)}">${esc(e.nombre)}</option>`).join('');
+  se.value = empId || '';
+  const unidades = ordenarUnidades(state.unidades.filter(u => u.emprendimiento_id === empId));
+  su.innerHTML = '<option value="">Sin especificar</option>' +
+    unidades.map(u => `<option value="${esc(u.id)}">${nombreUnidad(u)}${u.tipologia ? ' · ' + esc(u.tipologia) : ''}</option>`).join('');
+  su.value = uniId || '';
+  su.disabled = !empId;
+}
+
+function renderOrigenCliente(c) {
+  const e = state.emprendimientos.find(x => x.id === c.emprendimiento_origen_id);
+  const u = state.unidades.find(x => x.id === c.unidad_origen_id);
+  if (!e && !u) return '';
+  const val = u ? `<a href="#" onclick="verUnidad('${safeKey(u.id)}');return false">${nombreUnidad(u)}</a>`
+    : `<a href="#" onclick="verEmp('${safeKey(e.id)}');return false">${esc(e.nombre)}</a>`;
+  return `<div class="detail-field" style="grid-column:1/-1"><div class="detail-label">Ingresó por</div><div class="detail-value">${val}</div></div>`;
 }
 
 initAuth();

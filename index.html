@@ -203,6 +203,10 @@
   .login-footer { text-align:center; margin-top:20px; font-size:12px; color:var(--gray-light); }
   #app-wrapper { display:none; width:100%; min-height:100vh; }
   #app-wrapper.visible { display:flex; }
+  .login-link { font-size:13px; color:var(--teal); text-decoration:none; font-weight:600; }
+  .login-link:hover { text-decoration:underline; }
+  .login-ok { background:#DCFCE7; color:#166534; font-size:13px; padding:10px 14px; border-radius:8px; margin-bottom:16px; display:none; }
+  .login-ok.visible { display:block; }
 </style>
 </head>
 <body>
@@ -215,6 +219,7 @@
     </div>
     <div class="login-title">CRM Comercial</div>
     <div class="login-sub">Mujeres Inmobiliarias · Skoropad Propiedades</div>
+    <div id="panel-login">
     <div class="login-error" id="login-error"></div>
     <div class="form-row">
       <label>Email</label>
@@ -225,7 +230,37 @@
       <input id="login-password" type="password" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
     </div>
     <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;font-size:14px;margin-top:4px" onclick="doLogin()" id="login-btn">Ingresar</button>
+    <div style="text-align:center;margin-top:14px"><a href="#" class="login-link" onclick="mostrarPanelLogin('olvido');return false">¿Olvidaste tu contraseña?</a></div>
     <div class="login-footer">Solo usuarios autorizados</div>
+    </div>
+
+    <!-- Panel: pedir mail de recuperación -->
+    <div id="panel-olvido" style="display:none">
+      <div class="login-ok" id="olvido-ok"></div>
+      <div class="login-error" id="olvido-error"></div>
+      <p style="font-size:13px;color:var(--gray);margin-bottom:16px">Ingresá tu email y te enviamos un enlace para crear una contraseña nueva.</p>
+      <div class="form-row">
+        <label>Email</label>
+        <input id="olvido-email" type="email" placeholder="tu@email.com" autocomplete="username" onkeydown="if(event.key==='Enter')enviarRecuperacion()">
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;font-size:14px;margin-top:4px" onclick="enviarRecuperacion()" id="olvido-btn">Enviar enlace</button>
+      <div style="text-align:center;margin-top:14px"><a href="#" class="login-link" onclick="mostrarPanelLogin('login');return false">← Volver al ingreso</a></div>
+    </div>
+
+    <!-- Panel: definir contraseña nueva (al volver desde el mail) -->
+    <div id="panel-nueva" style="display:none">
+      <div class="login-error" id="nueva-error"></div>
+      <p style="font-size:13px;color:var(--gray);margin-bottom:16px">Elegí tu contraseña nueva (mínimo 8 caracteres).</p>
+      <div class="form-row">
+        <label>Contraseña nueva</label>
+        <input id="nueva-pass" type="password" placeholder="••••••••" autocomplete="new-password">
+      </div>
+      <div class="form-row">
+        <label>Repetir contraseña</label>
+        <input id="nueva-pass2" type="password" placeholder="••••••••" autocomplete="new-password" onkeydown="if(event.key==='Enter')guardarNuevaPassword()">
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;padding:11px;font-size:14px;margin-top:4px" onclick="guardarNuevaPassword()" id="nueva-btn">Guardar contraseña</button>
+    </div>
   </div>
 </div>
 
@@ -416,6 +451,24 @@
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-eliminar">
+  <div class="modal" style="width:420px">
+    <div class="modal-header">
+      <div class="modal-title">Eliminar cliente</div>
+      <button class="modal-close" onclick="closeModal('modal-eliminar')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:14px;margin-bottom:10px">¿Seguro que querés eliminar a <strong id="eliminar-nombre"></strong>?</p>
+      <p style="font-size:13px;color:var(--gray)">Se borran también su historial de contactos y sus etiquetas. Esta acción no se puede deshacer.</p>
+      <input type="hidden" id="eliminar-id">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-eliminar')">Cancelar</button>
+      <button class="btn btn-danger" onclick="confirmarEliminarCliente()" id="eliminar-btn">Sí, eliminar</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 </div><!-- /app-wrapper -->
@@ -436,25 +489,89 @@ const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // --- AUTH ---
 let currentSession = null;
+// Si la persona llega desde el enlace del mail de recuperación, la URL trae type=recovery
+let modoRecuperacion = /type=recovery/.test(window.location.hash + window.location.search);
 
 async function initAuth() {
-  const { data: { session } } = await sb.auth.getSession();
-  if (session) {
+  sb.auth.onAuthStateChange((event, session) => {
     currentSession = session;
-    mostrarApp(session.user);
-  } else {
-    mostrarLogin();
-  }
-  sb.auth.onAuthStateChange((_event, session) => {
-    currentSession = session;
+    if (event === 'PASSWORD_RECOVERY') modoRecuperacion = true;
+    if (modoRecuperacion && session) { mostrarLogin('nueva'); return; }
     if (session) mostrarApp(session.user);
     else mostrarLogin();
   });
+  const { data: { session } } = await sb.auth.getSession();
+  currentSession = session;
+  if (modoRecuperacion && session) mostrarLogin('nueva');
+  else if (session) mostrarApp(session.user);
+  else mostrarLogin();
 }
 
-function mostrarLogin() {
+function mostrarPanelLogin(panel) {
+  ['login', 'olvido', 'nueva'].forEach(p => {
+    document.getElementById('panel-' + p).style.display = p === panel ? '' : 'none';
+  });
+  document.querySelectorAll('#login-screen .login-error, #login-screen .login-ok').forEach(el => el.classList.remove('visible'));
+  const sub = document.querySelector('.login-sub');
+  sub.textContent = panel === 'login' ? 'Mujeres Inmobiliarias · Skoropad Propiedades'
+    : panel === 'olvido' ? 'Recuperar contraseña' : 'Crear contraseña nueva';
+  if (panel === 'olvido') document.getElementById('olvido-email').value = document.getElementById('login-email').value;
+}
+
+function mostrarLogin(panel = 'login') {
   document.getElementById('login-screen').classList.add('visible');
   document.getElementById('app-wrapper').classList.remove('visible');
+  mostrarPanelLogin(panel);
+}
+
+async function enviarRecuperacion() {
+  const email = document.getElementById('olvido-email').value.trim();
+  const errEl = document.getElementById('olvido-error');
+  const okEl = document.getElementById('olvido-ok');
+  const btn = document.getElementById('olvido-btn');
+  errEl.classList.remove('visible'); okEl.classList.remove('visible');
+  if (!email) { errEl.textContent = 'Ingresá tu email.'; errEl.classList.add('visible'); return; }
+  btn.disabled = true; btn.textContent = 'Enviando...';
+  const { error } = await sb.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + window.location.pathname
+  });
+  btn.disabled = false; btn.textContent = 'Enviar enlace';
+  if (error) {
+    errEl.textContent = /rate limit|security purposes/i.test(error.message)
+      ? 'Ya pediste un enlace hace poco. Esperá unos minutos y volvé a intentar.'
+      : 'No pudimos enviar el mail: ' + error.message;
+    errEl.classList.add('visible');
+    return;
+  }
+  // Mismo mensaje exista o no la cuenta, para no revelar qué emails están registrados
+  okEl.textContent = 'Si el email está registrado, en unos minutos vas a recibir un enlace para crear tu contraseña nueva. Revisá también la carpeta de spam.';
+  okEl.classList.add('visible');
+}
+
+async function guardarNuevaPassword() {
+  const p1 = document.getElementById('nueva-pass').value;
+  const p2 = document.getElementById('nueva-pass2').value;
+  const errEl = document.getElementById('nueva-error');
+  const btn = document.getElementById('nueva-btn');
+  errEl.classList.remove('visible');
+  if (p1.length < 8) { errEl.textContent = 'La contraseña debe tener al menos 8 caracteres.'; errEl.classList.add('visible'); return; }
+  if (p1 !== p2) { errEl.textContent = 'Las contraseñas no coinciden.'; errEl.classList.add('visible'); return; }
+  btn.disabled = true; btn.textContent = 'Guardando...';
+  const { data, error } = await sb.auth.updateUser({ password: p1 });
+  btn.disabled = false; btn.textContent = 'Guardar contraseña';
+  if (error) {
+    errEl.textContent = /different from the old/i.test(error.message)
+      ? 'La contraseña nueva tiene que ser distinta de la anterior.'
+      : 'No se pudo guardar: ' + error.message;
+    errEl.classList.add('visible');
+    return;
+  }
+  modoRecuperacion = false;
+  history.replaceState(null, '', window.location.pathname);
+  document.getElementById('nueva-pass').value = '';
+  document.getElementById('nueva-pass2').value = '';
+  mostrarApp(data.user);
+  toast('✅ Contraseña actualizada');
 }
 
 function mostrarApp(user) {
@@ -505,9 +622,12 @@ const api = async (path, method = 'GET', body = null, extra = {}) => {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, opts);
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || 'Error de conexión');
+    const e = new Error(err.message || 'Error de conexión');
+    e.code = err.code;
+    throw e;
   }
-  return method === 'DELETE' ? null : res.json().catch(() => null);
+  if (method === 'DELETE' && !extra.Prefer) return null;
+  return res.json().catch(() => null);
 };
 
 let state = { clientes: [], etiquetas: [], clienteEtiquetas: [], historial: [], seccion: 'dashboard', clienteDetalle: null };
@@ -670,6 +790,7 @@ function renderFilasClientes(lista) {
         <div style="display:flex;gap:6px">
           <button class="btn btn-sm btn-secondary" onclick="verCliente('${esc(c.id)}')">Ver</button>
           <button class="btn btn-sm btn-primary" onclick="editarCliente('${esc(c.id)}')">Editar</button>
+          <button class="btn btn-sm btn-danger" onclick="eliminarCliente('${esc(c.id)}')" title="Eliminar cliente">🗑</button>
         </div>
       </td>
     </tr>`;
@@ -755,6 +876,7 @@ function renderDetalle(clienteId) {
       ${c.temperatura ? `<span class="chip chip-temp-${safeKey(c.temperatura)}">${esc(c.temperatura)}</span>` : ''}
       <div style="margin-left:auto;display:flex;gap:8px">
         <button class="btn btn-secondary btn-sm" onclick="editarCliente('${esc(c.id)}')">✏️ Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarCliente('${esc(c.id)}')">🗑 Eliminar</button>
         <button class="btn btn-primary btn-sm" onclick="abrirHistorial('${esc(c.id)}')">+ Registrar contacto</button>
         <button class="btn btn-sm" style="background:#25D366;color:#fff" onclick="abrirWhatsApp('${esc(c.id)}')">💬 WhatsApp</button>
         ${c.email ? `<button class="btn btn-sm" style="background:#4A90D9;color:#fff" onclick="abrirMail('${esc(c.id)}')">✉️ Email</button>` : ''}
@@ -936,6 +1058,40 @@ async function guardarEtiqueta() {
     closeModal('modal-etiqueta');
     await loadAll();
   } catch(e) { toast('Error: ' + e.message); }
+}
+
+function eliminarCliente(id) {
+  const c = state.clientes.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('eliminar-id').value = id;
+  document.getElementById('eliminar-nombre').textContent = `${c.nombre} ${c.apellido || ''}`.trim();
+  openModal('modal-eliminar');
+}
+
+async function confirmarEliminarCliente() {
+  const id = document.getElementById('eliminar-id').value;
+  const btn = document.getElementById('eliminar-btn');
+  btn.disabled = true; btn.textContent = 'Eliminando...';
+  try {
+    const borrarCliente = () => api(`clientes?id=eq.${id}`, 'DELETE', null, { 'Prefer': 'return=representation' });
+    let borrados;
+    try {
+      // Si la base borra en cascada historial y etiquetas, con esto alcanza
+      borrados = await borrarCliente();
+    } catch (err) {
+      if (err.code !== '23503') throw err;
+      // La base no borra en cascada: primero los datos relacionados, después el cliente
+      await api(`historial?cliente_id=eq.${id}`, 'DELETE');
+      await api(`cliente_etiquetas?cliente_id=eq.${id}`, 'DELETE');
+      borrados = await borrarCliente();
+    }
+    if (!borrados || !borrados.length) throw new Error('la base no permitió eliminar el cliente (falta permiso de borrado)');
+    closeModal('modal-eliminar');
+    if (state.clienteDetalle === id) state.clienteDetalle = null;
+    toast('Cliente eliminado');
+    await loadAll();
+  } catch(e) { toast('Error: ' + e.message); }
+  finally { btn.disabled = false; btn.textContent = 'Sí, eliminar'; }
 }
 
 async function eliminarEtiqueta(id) {

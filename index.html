@@ -283,6 +283,10 @@
   <div class="nav-item" onclick="showSection('embudo')" id="nav-embudo">
     <span class="nav-icon">🔀</span> Embudo
   </div>
+  <div class="nav-item" onclick="showSection('propiedades')" id="nav-propiedades">
+    <span class="nav-icon">🏢</span> Propiedades
+    <span class="nav-count" id="count-propiedades">0</span>
+  </div>
   <div class="nav-item" onclick="showSection('etiquetas')" id="nav-etiquetas">
     <span class="nav-icon">🏷️</span> Etiquetas
   </div>
@@ -469,6 +473,106 @@
   </div>
 </div>
 
+<!-- MODAL NUEVA/EDITAR UNIDAD -->
+<div class="modal-overlay" id="modal-unidad">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-unidad-title">Nueva unidad</div>
+      <button class="modal-close" onclick="closeModal('modal-unidad')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label>Emprendimiento *</label>
+        <select id="u-emp"></select>
+      </div>
+      <div class="form-grid">
+        <div class="form-row"><label>Piso</label><input id="u-piso" type="text" placeholder="Ej: 5"></div>
+        <div class="form-row"><label>Unidad</label><input id="u-unidad" type="text" placeholder="Ej: B"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Tipología</label>
+          <input id="u-tipologia" type="text" list="lista-tipologias" placeholder="Ej: 2 amb">
+          <datalist id="lista-tipologias"></datalist>
+        </div>
+        <div class="form-row"><label>Estado</label><select id="u-estado"></select></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row"><label>Precio</label><input id="u-precio" type="number" min="0" step="1"></div>
+        <div class="form-row">
+          <label>Moneda</label>
+          <select id="u-moneda"><option value="USD">USD</option><option value="ARS">ARS</option></select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row"><label>m² cubiertos</label><input id="u-m2c" type="number" min="0" step="0.01"></div>
+        <div class="form-row"><label>m² semicubiertos</label><input id="u-m2s" type="number" min="0" step="0.01"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row"><label>m² descubiertos</label><input id="u-m2d" type="number" min="0" step="0.01"></div>
+        <div class="form-row"><label>Precio por m²</label><input id="u-pm2" type="number" min="0" step="1"></div>
+      </div>
+      <div class="form-row"><label>Forma de pago</label><input id="u-pago" type="text" placeholder="Ej: 40% anticipo + 36 cuotas"></div>
+      <div class="form-row"><label>Notas</label><textarea id="u-notas"></textarea></div>
+      <div style="font-size:11px;color:var(--gray);margin-top:-4px">No cargar datos catastrales.</div>
+      <input type="hidden" id="u-id">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-unidad')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarUnidad()">Guardar unidad</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NUEVO/EDITAR EMPRENDIMIENTO -->
+<div class="modal-overlay" id="modal-emp">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-emp-title">Nuevo emprendimiento</div>
+      <button class="modal-close" onclick="closeModal('modal-emp')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-row"><label>Nombre *</label><input id="m-nombre" type="text"></div>
+        <div class="form-row"><label>Desarrolladora</label><input id="m-desarrolladora" type="text"></div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row"><label>Ubicación (zona) *</label><input id="m-ubicacion" type="text" placeholder="Ej: Canning, Ezeiza"></div>
+        <div class="form-row"><label>Barrio</label><input id="m-barrio" type="text"></div>
+      </div>
+      <div class="form-row"><label>Fecha de entrega</label><input id="m-entrega" type="text" placeholder="Ej: Diciembre 2027"></div>
+      <div class="form-row"><label>Descripción</label><textarea id="m-descripcion"></textarea></div>
+      <div class="form-row"><label>Amenities</label><textarea id="m-amenities" placeholder="Pileta, SUM, gimnasio..."></textarea></div>
+      <div style="font-size:11px;color:var(--gray);margin-top:-4px">Solo ubicación general. No cargar datos catastrales.</div>
+      <input type="hidden" id="m-id">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-emp')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarEmp()">Guardar emprendimiento</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VINCULAR CLIENTE / UNIDAD -->
+<div class="modal-overlay" id="modal-vincular">
+  <div class="modal" style="width:440px">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-vincular-title">Vincular</div>
+      <button class="modal-close" onclick="closeModal('modal-vincular')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row"><label id="v-label">Seleccionar</label><select id="v-objetivo"></select></div>
+      <div class="form-row"><label>Relación</label><select id="v-relacion"></select></div>
+      <div class="form-row"><label>Nota</label><input id="v-notas" type="text" placeholder="Opcional"></div>
+      <input type="hidden" id="v-modo"><input type="hidden" id="v-origen-id">
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-vincular')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarVinculo()">Vincular</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 </div><!-- /app-wrapper -->
@@ -477,6 +581,21 @@
 .color-opt { width:28px;height:28px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:700;border:2px solid transparent;transition:all .12s; }
 .color-opt:hover { transform:scale(1.15); }
 .color-opt.selected { border-color: var(--ink); }
+.prop-tabs { display:flex; gap:8px; margin-bottom:16px; align-items:center; flex-wrap:wrap; }
+.prop-tab { padding:8px 14px; border-radius:8px; border:1px solid var(--line); background:var(--white); cursor:pointer; font-size:13px; font-weight:600; color:var(--gray); }
+.prop-tab.active { background:var(--teal); color:#fff; border-color:var(--teal); }
+.prop-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; }
+.prop-card { background:var(--white); border:1px solid var(--line); border-radius:10px; padding:14px 16px; cursor:pointer; transition:all .12s; }
+.prop-card:hover { border-color:var(--teal); box-shadow:0 2px 8px rgba(0,0,0,.05); }
+.prop-card-title { font-weight:700; font-size:14px; margin-bottom:4px; }
+.prop-card-meta { font-size:12px; color:var(--gray); margin-bottom:8px; }
+.chip-uni-disponible { background:var(--green-soft); color:var(--green); }
+.chip-uni-reservado { background:var(--amber-soft); color:var(--amber); }
+.chip-uni-vendido { background:#FEE2E2; color:#DC2626; }
+.chip-uni-reventa { background:#F0EBF8; color:#7B5EA7; }
+.chip-rel { background:var(--teal-soft); color:var(--teal); }
+.vinculo-item { display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13px; }
+.vinculo-item:last-child { border-bottom:none; }
 </style>
 
 <script>
@@ -630,7 +749,7 @@ const api = async (path, method = 'GET', body = null, extra = {}) => {
   return res.json().catch(() => null);
 };
 
-let state = { clientes: [], etiquetas: [], clienteEtiquetas: [], historial: [], seccion: 'dashboard', clienteDetalle: null };
+let state = { clientes: [], etiquetas: [], clienteEtiquetas: [], historial: [], emprendimientos: [], unidades: [], clienteUnidades: [], seccion: 'dashboard', clienteDetalle: null, unidadDetalle: null, empDetalle: null, propTab: 'unidades' };
 
 const ETAPAS = [
   { key: 'nuevo', label: 'Nuevo', cls: 'etapa-nuevo', chip: 'chip-nuevo' },
@@ -675,6 +794,16 @@ async function loadAll() {
     state.etiquetas = etiquetas || [];
     state.clienteEtiquetas = ce || [];
     state.historial = hist || [];
+    // Propiedades: si alguna tabla no responde, el resto del CRM sigue funcionando
+    const [emps, unis, cus] = await Promise.all([
+      api('emprendimientos?order=nombre.asc').catch(() => []),
+      api('unidades?select=*').catch(() => []),
+      api('cliente_unidades?select=*').catch(() => []),
+    ]);
+    state.emprendimientos = emps || [];
+    state.unidades = unis || [];
+    state.clienteUnidades = cus || [];
+    document.getElementById('count-propiedades').textContent = state.unidades.length;
     document.getElementById('count-clientes').textContent = state.clientes.length;
     render();
   } catch(e) {
@@ -685,9 +814,11 @@ async function loadAll() {
 function showSection(sec) {
   state.seccion = sec;
   state.clienteDetalle = null;
+  state.unidadDetalle = null;
+  state.empDetalle = null;
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('nav-' + sec)?.classList.add('active');
-  const titles = { dashboard: ['Dashboard', 'Resumen general del CRM'], clientes: ['Clientes', 'Todos los leads y clientes'], embudo: ['Embudo de ventas', 'Estado de cada lead en el proceso'], etiquetas: ['Etiquetas', 'Clasificaciones personalizadas'] };
+  const titles = { dashboard: ['Dashboard', 'Resumen general del CRM'], clientes: ['Clientes', 'Todos los leads y clientes'], embudo: ['Embudo de ventas', 'Estado de cada lead en el proceso'], etiquetas: ['Etiquetas', 'Clasificaciones personalizadas'], propiedades: ['Propiedades', 'Emprendimientos y unidades'] };
   const [t, s] = titles[sec] || ['CRM', ''];
   document.getElementById('topbar-title').textContent = t;
   document.getElementById('topbar-sub').textContent = s;
@@ -697,10 +828,13 @@ function showSection(sec) {
 function render() {
   const c = document.getElementById('content');
   if (state.clienteDetalle) { c.innerHTML = renderDetalle(state.clienteDetalle); return; }
+  if (state.unidadDetalle) { c.innerHTML = renderUnidadDetalle(state.unidadDetalle); return; }
+  if (state.empDetalle) { c.innerHTML = renderEmpDetalle(state.empDetalle); return; }
   if (state.seccion === 'dashboard') c.innerHTML = renderDashboard();
   else if (state.seccion === 'clientes') c.innerHTML = renderClientes();
   else if (state.seccion === 'embudo') c.innerHTML = renderEmbudo();
   else if (state.seccion === 'etiquetas') c.innerHTML = renderEtiquetas();
+  else if (state.seccion === 'propiedades') c.innerHTML = renderPropiedades();
 }
 
 function renderDashboard() {
@@ -722,6 +856,7 @@ function renderDashboard() {
       <div class="stat-card"><div class="stat-num" style="color:var(--amber)">${hoyCount}</div><div class="stat-label">Leads ingresados hoy</div></div>
       <div class="stat-card"><div class="stat-num">${state.etiquetas.length}</div><div class="stat-label">Etiquetas creadas</div></div>
     </div>
+    ${renderStatsPropiedades()}
     <div style="margin-top:24px">
       <div style="font-size:15px;font-weight:700;margin-bottom:14px;">Últimos clientes ingresados</div>
       ${state.clientes.slice(0,5).map(c => `
@@ -894,6 +1029,7 @@ function renderDetalle(clienteId) {
           </div>
           ${c.notas ? `<div class="detail-field" style="margin-top:12px"><div class="detail-label">Notas</div><div class="detail-value" style="white-space:pre-wrap">${esc(c.notas)}</div></div>` : ''}
         </div>
+        ${renderPropsDeCliente(c.id)}
         <div class="detail-card">
           <h3>Historial de contactos</h3>
           ${hist.length ? hist.map(h => `
@@ -1125,6 +1261,396 @@ function abrirMail(id) {
   const asunto = encodeURIComponent('Mujeres Inmobiliarias - Información de propiedades');
   const cuerpo = encodeURIComponent(`Hola ${c.nombre || ''},\r\n\r\nTe contactamos desde Mujeres Inmobiliarias.`);
   window.open(`mailto:${encodeURIComponent(c.email)}?subject=${asunto}&body=${cuerpo}`, '_blank');
+}
+
+
+// ===================== MÓDULO PROPIEDADES =====================
+// Usa las tablas emprendimientos y unidades, y cliente_unidades para el vínculo con clientes.
+// No se muestran ni se cargan datos catastrales.
+const ESTADOS_UNI = [
+  ['disponible','Disponible'], ['reservado','Reservado'], ['vendido','Vendido'], ['reventa','Reventa'],
+];
+const RELACIONES = [
+  ['interesado','Interesado'], ['visito','Visitó'], ['oferto','Ofertó'], ['reservo','Reservó'], ['compro','Compró'],
+];
+const lbl = (lista, key) => esc((lista.find(x => x[0] === key) || [key, key || '—'])[1]);
+const opts = (lista, sel) => lista.map(([k, l]) => `<option value="${esc(k)}"${k === sel ? ' selected' : ''}>${esc(l)}</option>`).join('');
+const fmtNum = n => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+const fmtPrecio = u => u.precio == null ? 'Consultar' : `${u.moneda === 'ARS' ? '$' : 'USD'} ${Number(u.precio).toLocaleString('es-AR', { maximumFractionDigits: 0 })}`;
+const nombreCliente = c => `${esc(c.nombre)} ${esc(c.apellido || '')}`.trim();
+const empDe = u => state.emprendimientos.find(e => e.id === u.emprendimiento_id);
+const nombreUnidad = u => {
+  const e = empDe(u);
+  const pu = [u.piso ? `Piso ${u.piso}` : '', u.unidad ? `U. ${u.unidad}` : ''].filter(Boolean).join(' ');
+  return [e?.nombre, pu || u.tipologia].filter(Boolean).map(esc).join(' · ') || 'Unidad';
+};
+const m2Total = u => ['m2_cubierto','m2_semicubierto','m2_descubierto'].reduce((s, k) => s + (Number(u[k]) || 0), 0);
+
+function renderStatsPropiedades() {
+  if (!state.unidades.length) return '';
+  const cuenta = e => state.unidades.filter(u => u.estado === e).length;
+  return `
+    <div style="font-size:15px;font-weight:700;margin:24px 0 14px">Propiedades</div>
+    <div class="stats-row" style="margin-bottom:0">
+      <div class="stat-card"><div class="stat-num" style="color:var(--green)">${cuenta('disponible')}</div><div class="stat-label">Disponibles</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--amber)">${cuenta('reservado')}</div><div class="stat-label">Reservadas</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:#DC2626">${cuenta('vendido')}</div><div class="stat-label">Vendidas</div></div>
+      <div class="stat-card"><div class="stat-num">${state.emprendimientos.length}</div><div class="stat-label">Emprendimientos</div></div>
+    </div>`;
+}
+
+function renderPropiedades() {
+  const tab = state.propTab;
+  return `
+    <div class="prop-tabs">
+      <div class="prop-tab ${tab === 'unidades' ? 'active' : ''}" onclick="state.propTab='unidades';render()">Unidades (${state.unidades.length})</div>
+      <div class="prop-tab ${tab === 'emprendimientos' ? 'active' : ''}" onclick="state.propTab='emprendimientos';render()">Emprendimientos (${state.emprendimientos.length})</div>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="btn btn-secondary" onclick="openModalEmp()">+ Emprendimiento</button>
+        <button class="btn btn-primary" onclick="openModalUnidad()">+ Unidad</button>
+      </div>
+    </div>
+    ${tab === 'unidades' ? renderUnidades() : renderEmprendimientos()}`;
+}
+
+function tipologias() {
+  return [...new Set(state.unidades.map(u => u.tipologia).filter(Boolean))].sort();
+}
+
+function renderUnidades() {
+  return `
+    <div class="table-wrap">
+      <div class="table-toolbar">
+        <input class="search-input" id="uf-q" placeholder="🔍 Buscar por emprendimiento, piso, unidad..." oninput="filtrarUnidades()">
+        <select class="filter-select" id="uf-emp" onchange="filtrarUnidades()">
+          <option value="">Todo emprendimiento</option>
+          ${state.emprendimientos.map(e => `<option value="${esc(e.id)}">${esc(e.nombre)}</option>`).join('')}
+        </select>
+        <select class="filter-select" id="uf-estado" onchange="filtrarUnidades()"><option value="">Todo estado</option>${opts(ESTADOS_UNI)}</select>
+        <select class="filter-select" id="uf-tipo" onchange="filtrarUnidades()"><option value="">Toda tipología</option>${opts(tipologias().map(t => [t, t]))}</select>
+        <input class="filter-select" id="uf-min" type="number" min="0" placeholder="Precio mín." style="width:115px" oninput="filtrarUnidades()">
+        <input class="filter-select" id="uf-max" type="number" min="0" placeholder="Precio máx." style="width:115px" oninput="filtrarUnidades()">
+      </div>
+      <table>
+        <thead><tr><th>Unidad</th><th>Tipología</th><th>m²</th><th>Precio</th><th>Estado</th><th>Clientes</th></tr></thead>
+        <tbody id="tbody-unidades">${renderFilasUnidades(ordenarUnidades(state.unidades))}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderFilasUnidades(lista) {
+  if (!lista.length) return `<tr><td colspan="6"><div class="empty-state" style="padding:40px"><div class="empty-icon">🏢</div><p>No hay unidades que coincidan.</p></div></td></tr>`;
+  return lista.map(u => {
+    const vinc = state.clienteUnidades.filter(cu => cu.unidad_id === u.id).length;
+    const m2 = m2Total(u);
+    return `<tr style="cursor:pointer" onclick="verUnidad('${safeKey(u.id)}')">
+      <td class="td-name">${nombreUnidad(u)}</td>
+      <td>${esc(u.tipologia) || '—'}</td>
+      <td>${m2 ? fmtNum(m2) : '—'}${u.m2_cubierto ? `<div class="td-sub">${fmtNum(u.m2_cubierto)} cub.</div>` : ''}</td>
+      <td><strong>${fmtPrecio(u)}</strong>${u.precio_m2 ? `<div class="td-sub">${fmtNum(u.precio_m2)} / m²</div>` : ''}</td>
+      <td><span class="chip chip-uni-${safeKey(u.estado)}">${lbl(ESTADOS_UNI, u.estado)}</span></td>
+      <td>${vinc ? `👥 ${vinc}` : '—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function ordenarUnidades(lista) {
+  const n = v => { const x = parseFloat(v); return isNaN(x) ? 9999 : x; };
+  return [...lista].sort((a, b) =>
+    (empDe(a)?.nombre || '').localeCompare(empDe(b)?.nombre || '') || n(a.piso) - n(b.piso) || String(a.unidad || '').localeCompare(String(b.unidad || '')));
+}
+
+function filtrarUnidades() {
+  const v = id => document.getElementById(id)?.value || '';
+  const q = v('uf-q').toLowerCase(), emp = v('uf-emp'), estado = v('uf-estado'), tipo = v('uf-tipo');
+  const min = v('uf-min') ? Number(v('uf-min')) : null, max = v('uf-max') ? Number(v('uf-max')) : null;
+  const lista = state.unidades.filter(u => {
+    const texto = `${empDe(u)?.nombre || ''} piso ${u.piso || ''} ${u.unidad || ''} ${u.tipologia || ''}`.toLowerCase();
+    const precio = u.precio == null ? null : Number(u.precio);
+    return (!q || texto.includes(q)) && (!emp || u.emprendimiento_id === emp) && (!estado || u.estado === estado)
+      && (!tipo || u.tipologia === tipo)
+      && (min == null || (precio != null && precio >= min)) && (max == null || (precio != null && precio <= max));
+  });
+  const tb = document.getElementById('tbody-unidades');
+  if (tb) tb.innerHTML = renderFilasUnidades(ordenarUnidades(lista));
+}
+
+function renderEmprendimientos() {
+  if (!state.emprendimientos.length) return `<div class="empty-state" style="padding:40px"><div class="empty-icon">🏗️</div><p>No hay emprendimientos cargados aún.</p></div>`;
+  return `<div class="prop-grid">${state.emprendimientos.map(e => {
+    const unidades = state.unidades.filter(u => u.emprendimiento_id === e.id);
+    const disp = unidades.filter(u => u.estado === 'disponible').length;
+    return `
+      <div class="prop-card" onclick="verEmp('${safeKey(e.id)}')">
+        <div class="prop-card-title">${esc(e.nombre)}</div>
+        <div class="prop-card-meta">${e.desarrolladora ? esc(e.desarrolladora) : ''}</div>
+        <div class="prop-card-meta">📍 ${[e.barrio, e.ubicacion].filter(Boolean).map(esc).join(' · ') || '—'}${e.fecha_entrega ? '<br>Entrega: ' + esc(e.fecha_entrega) : ''}</div>
+        <div style="font-size:12px;font-weight:600;color:var(--teal)">${unidades.length} unidad${unidades.length !== 1 ? 'es' : ''} · ${disp} disponible${disp !== 1 ? 's' : ''}</div>
+      </div>`;
+  }).join('')}</div>`;
+}
+
+function renderEmpDetalle(id) {
+  const e = state.emprendimientos.find(x => x.id === id);
+  if (!e) return '<div class="empty-state"><p>Emprendimiento no encontrado</p></div>';
+  const unidades = state.unidades.filter(u => u.emprendimiento_id === e.id);
+  const cuenta = s => unidades.filter(u => u.estado === s).length;
+  const campo = (l, v) => `<div class="detail-field"><div class="detail-label">${l}</div><div class="detail-value">${v}</div></div>`;
+  return `
+    <div style="margin-bottom:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <button class="btn btn-secondary btn-sm" onclick="state.propTab='emprendimientos';showSection('propiedades')">← Volver</button>
+      <div style="font-size:18px;font-weight:700">${esc(e.nombre)}</div>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm" onclick="openModalEmp('${safeKey(e.id)}')">✏️ Editar</button>
+        <button class="btn btn-primary btn-sm" onclick="openModalUnidad(null,'${safeKey(e.id)}')">+ Unidad</button>
+      </div>
+    </div>
+    <div class="detail-card">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+        ${campo('Desarrolladora', esc(e.desarrolladora) || '—')}
+        ${campo('Ubicación', [e.barrio, e.ubicacion].filter(Boolean).map(esc).join(' · ') || '—')}
+        ${campo('Entrega', esc(e.fecha_entrega) || '—')}
+        ${campo('Unidades', `${unidades.length} · ${cuenta('disponible')} disp. · ${cuenta('vendido')} vend.`)}
+      </div>
+      ${e.descripcion ? `<div class="detail-field" style="margin-top:12px"><div class="detail-label">Descripción</div><div class="detail-value" style="white-space:pre-wrap">${esc(e.descripcion)}</div></div>` : ''}
+      ${e.amenities ? `<div class="detail-field" style="margin-top:12px"><div class="detail-label">Amenities</div><div class="detail-value" style="white-space:pre-wrap">${esc(e.amenities)}</div></div>` : ''}
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Unidad</th><th>Tipología</th><th>m²</th><th>Precio</th><th>Estado</th><th>Clientes</th></tr></thead>
+        <tbody>${renderFilasUnidades(ordenarUnidades(unidades))}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderUnidadDetalle(id) {
+  const u = state.unidades.find(x => x.id === id);
+  if (!u) return '<div class="empty-state"><p>Unidad no encontrada</p></div>';
+  const e = empDe(u);
+  const vinculos = state.clienteUnidades.filter(cu => cu.unidad_id === u.id);
+  const campo = (l, v) => `<div class="detail-field"><div class="detail-label">${l}</div><div class="detail-value">${v}</div></div>`;
+  const m2 = k => u[k] != null ? fmtNum(u[k]) : '—';
+  return `
+    <div style="margin-bottom:16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <button class="btn btn-secondary btn-sm" onclick="state.propTab='unidades';showSection('propiedades')">← Volver</button>
+      <div style="font-size:18px;font-weight:700">${nombreUnidad(u)}</div>
+      <span class="chip chip-uni-${safeKey(u.estado)}">${lbl(ESTADOS_UNI, u.estado)}</span>
+      <div style="margin-left:auto;display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm" onclick="openModalUnidad('${safeKey(u.id)}')">✏️ Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="eliminarUnidad('${safeKey(u.id)}')">Eliminar</button>
+      </div>
+    </div>
+    <div class="detail-grid">
+      <div>
+        <div class="detail-card">
+          <h3>Datos de la unidad</h3>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px">
+            ${campo('Precio', fmtPrecio(u))}
+            ${campo('Precio por m²', u.precio_m2 ? fmtNum(u.precio_m2) : '—')}
+            ${campo('Tipología', esc(u.tipologia) || '—')}
+            ${campo('Emprendimiento', e ? `<a href="#" onclick="verEmp('${safeKey(e.id)}');return false">${esc(e.nombre)}</a>` : '—')}
+            ${campo('Piso', esc(u.piso) || '—')}
+            ${campo('Unidad', esc(u.unidad) || '—')}
+            ${campo('m² cubiertos', m2('m2_cubierto'))}
+            ${campo('m² semicubiertos', m2('m2_semicubierto'))}
+            ${campo('m² descubiertos', m2('m2_descubierto'))}
+          </div>
+          ${u.forma_pago ? `<div class="detail-field" style="margin-top:12px"><div class="detail-label">Forma de pago</div><div class="detail-value" style="white-space:pre-wrap">${esc(u.forma_pago)}</div></div>` : ''}
+          ${u.notas ? `<div class="detail-field" style="margin-top:12px"><div class="detail-label">Notas</div><div class="detail-value" style="white-space:pre-wrap">${esc(u.notas)}</div></div>` : ''}
+        </div>
+      </div>
+      <div>
+        <div class="detail-card">
+          <h3>Estado</h3>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            ${ESTADOS_UNI.map(([k, l]) => `
+              <div onclick="cambiarEstadoUnidad('${safeKey(u.id)}','${k}')" style="padding:9px 13px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;border:2px solid ${u.estado===k?'var(--teal)':'var(--line)'};background:${u.estado===k?'var(--teal-soft)':'var(--white)'};color:${u.estado===k?'var(--teal)':'var(--gray)'}">${u.estado===k?'✓ ':''}${l}</div>
+            `).join('')}
+          </div>
+        </div>
+        <div class="detail-card">
+          <h3>Clientes vinculados</h3>
+          ${vinculos.map(v => {
+            const c = state.clientes.find(x => x.id === v.cliente_id);
+            if (!c) return '';
+            return `<div class="vinculo-item">
+              <a href="#" style="flex:1;font-weight:600;color:var(--ink)" onclick="verCliente('${safeKey(c.id)}');return false">${nombreCliente(c)}</a>
+              <span class="chip chip-rel">${lbl(RELACIONES, v.relacion)}</span>
+              <span style="cursor:pointer;color:var(--gray)" title="Desvincular" onclick="desvincular('${safeKey(v.id)}')">✕</span>
+            </div>`;
+          }).join('') || '<div style="color:var(--gray-light);font-size:13px;padding:6px 0">Sin clientes vinculados.</div>'}
+          <button class="btn btn-secondary btn-sm" style="margin-top:10px;width:100%" onclick="abrirVincular('unidad','${safeKey(u.id)}')">+ Vincular cliente</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderPropsDeCliente(clienteId) {
+  const vinculos = state.clienteUnidades.filter(cu => cu.cliente_id === clienteId);
+  return `
+    <div class="detail-card">
+      <div style="display:flex;align-items:center;margin-bottom:8px">
+        <h3 style="margin:0">Propiedades de interés</h3>
+        <button class="btn btn-secondary btn-sm" style="margin-left:auto" onclick="abrirVincular('cliente','${safeKey(clienteId)}')">+ Vincular unidad</button>
+      </div>
+      ${vinculos.map(v => {
+        const u = state.unidades.find(x => x.id === v.unidad_id);
+        if (!u) return '';
+        return `<div class="vinculo-item">
+          <a href="#" style="flex:1;font-weight:600;color:var(--ink)" onclick="verUnidad('${safeKey(u.id)}');return false">${nombreUnidad(u)}</a>
+          <span style="font-size:12px;color:var(--gray)">${fmtPrecio(u)}</span>
+          <span class="chip chip-uni-${safeKey(u.estado)}">${lbl(ESTADOS_UNI, u.estado)}</span>
+          <span class="chip chip-rel">${lbl(RELACIONES, v.relacion)}</span>
+          <span style="cursor:pointer;color:var(--gray)" title="Desvincular" onclick="desvincular('${safeKey(v.id)}')">✕</span>
+        </div>`;
+      }).join('') || '<div style="color:var(--gray-light);font-size:13px;padding:6px 0">Sin propiedades vinculadas.</div>'}
+    </div>`;
+}
+
+function irAPropiedades(titulo) {
+  state.clienteDetalle = null;
+  state.seccion = 'propiedades';
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('nav-propiedades')?.classList.add('active');
+  document.getElementById('topbar-title').textContent = titulo;
+  document.getElementById('topbar-sub').textContent = '';
+}
+function verUnidad(id) { irAPropiedades('Detalle de la unidad'); state.empDetalle = null; state.unidadDetalle = id; render(); }
+function verEmp(id) { irAPropiedades('Detalle del emprendimiento'); state.unidadDetalle = null; state.empDetalle = id; render(); }
+
+// Recarga los datos sin perder la pantalla abierta
+async function recargarManteniendoVista() {
+  const vista = { c: state.clienteDetalle, u: state.unidadDetalle, e: state.empDetalle };
+  await loadAll();
+  state.clienteDetalle = vista.c; state.unidadDetalle = vista.u; state.empDetalle = vista.e;
+  render();
+}
+
+function openModalUnidad(id = null, empId = '') {
+  if (!state.emprendimientos.length) { toast('Primero cargá un emprendimiento'); return; }
+  const u = id ? state.unidades.find(x => x.id === id) : null;
+  const set = (k, v) => document.getElementById(k).value = v ?? '';
+  document.getElementById('u-emp').innerHTML = state.emprendimientos.map(e => `<option value="${esc(e.id)}">${esc(e.nombre)}</option>`).join('');
+  document.getElementById('u-estado').innerHTML = opts(ESTADOS_UNI, u?.estado || 'disponible');
+  document.getElementById('lista-tipologias').innerHTML = tipologias().map(t => `<option value="${esc(t)}">`).join('');
+  set('u-id', u?.id); set('u-emp', u ? u.emprendimiento_id : (empId || state.emprendimientos[0].id));
+  set('u-piso', u?.piso); set('u-unidad', u?.unidad); set('u-tipologia', u?.tipologia);
+  set('u-precio', u?.precio); set('u-moneda', u?.moneda || 'USD'); set('u-pm2', u?.precio_m2);
+  set('u-m2c', u?.m2_cubierto); set('u-m2s', u?.m2_semicubierto); set('u-m2d', u?.m2_descubierto);
+  set('u-pago', u?.forma_pago); set('u-notas', u?.notas);
+  document.getElementById('modal-unidad-title').textContent = u ? 'Editar unidad' : 'Nueva unidad';
+  openModal('modal-unidad');
+}
+
+async function guardarUnidad() {
+  const v = id => document.getElementById(id).value.trim();
+  const num = id => v(id) === '' ? null : Number(v(id));
+  const id = v('u-id');
+  const data = {
+    emprendimiento_id: v('u-emp') || null, piso: v('u-piso') || null, unidad: v('u-unidad') || null,
+    tipologia: v('u-tipologia') || null, estado: v('u-estado'), precio: num('u-precio'), moneda: v('u-moneda'),
+    precio_m2: num('u-pm2'), m2_cubierto: num('u-m2c'), m2_semicubierto: num('u-m2s'), m2_descubierto: num('u-m2d'),
+    forma_pago: v('u-pago') || null, notas: v('u-notas') || null,
+  };
+  if (!data.emprendimiento_id) { toast('Elegí un emprendimiento'); return; }
+  try {
+    if (id) { await api(`unidades?id=eq.${id}`, 'PATCH', data); toast('✅ Unidad actualizada'); }
+    else { await api('unidades', 'POST', data); toast('✅ Unidad guardada'); }
+    closeModal('modal-unidad');
+    await recargarManteniendoVista();
+  } catch(e) { toast('Error: ' + e.message); }
+}
+
+async function cambiarEstadoUnidad(id, estado) {
+  try {
+    await api(`unidades?id=eq.${id}`, 'PATCH', { estado });
+    toast('✅ Estado actualizado');
+    await recargarManteniendoVista();
+  } catch(e) { toast('Error: ' + e.message); }
+}
+
+async function eliminarUnidad(id) {
+  if (!confirm('¿Eliminar esta unidad? También se quitarán sus vínculos con clientes.')) return;
+  try {
+    await api(`unidades?id=eq.${id}`, 'DELETE');
+    toast('Unidad eliminada');
+    state.unidadDetalle = null;
+    await loadAll();
+    showSection('propiedades');
+  } catch(e) { toast('Error: ' + e.message); }
+}
+
+function openModalEmp(id = null) {
+  const e = id ? state.emprendimientos.find(x => x.id === id) : null;
+  const set = (k, v) => document.getElementById(k).value = v ?? '';
+  set('m-id', e?.id); set('m-nombre', e?.nombre); set('m-desarrolladora', e?.desarrolladora);
+  set('m-ubicacion', e?.ubicacion); set('m-barrio', e?.barrio); set('m-entrega', e?.fecha_entrega);
+  set('m-descripcion', e?.descripcion); set('m-amenities', e?.amenities);
+  document.getElementById('modal-emp-title').textContent = e ? 'Editar emprendimiento' : 'Nuevo emprendimiento';
+  openModal('modal-emp');
+}
+
+async function guardarEmp() {
+  const v = id => document.getElementById(id).value.trim();
+  const id = v('m-id');
+  if (!v('m-nombre')) { toast('El nombre es obligatorio'); return; }
+  if (!v('m-ubicacion')) { toast('La ubicación es obligatoria'); return; }
+  const data = {
+    nombre: v('m-nombre'), desarrolladora: v('m-desarrolladora') || null, ubicacion: v('m-ubicacion'),
+    barrio: v('m-barrio') || null, fecha_entrega: v('m-entrega') || null,
+    descripcion: v('m-descripcion') || null, amenities: v('m-amenities') || null,
+  };
+  try {
+    if (id) { await api(`emprendimientos?id=eq.${id}`, 'PATCH', data); toast('✅ Emprendimiento actualizado'); }
+    else { await api('emprendimientos', 'POST', data); toast('✅ Emprendimiento guardado'); }
+    closeModal('modal-emp');
+    await recargarManteniendoVista();
+  } catch(e) { toast('Error: ' + e.message); }
+}
+
+function abrirVincular(modo, origenId) {
+  // modo 'cliente': desde un cliente se elige una unidad; modo 'unidad': al revés
+  const ya = state.clienteUnidades.filter(cu => modo === 'cliente' ? cu.cliente_id === origenId : cu.unidad_id === origenId)
+    .map(cu => modo === 'cliente' ? cu.unidad_id : cu.cliente_id);
+  const candidatos = modo === 'cliente'
+    ? ordenarUnidades(state.unidades.filter(u => !ya.includes(u.id) && u.estado !== 'vendido'))
+        .map(u => `<option value="${esc(u.id)}">${nombreUnidad(u)} · ${esc(u.tipologia || '')} · ${fmtPrecio(u)}</option>`)
+    : state.clientes.filter(c => !ya.includes(c.id)).map(c => `<option value="${esc(c.id)}">${nombreCliente(c)}</option>`);
+  if (!candidatos.length) { toast(modo === 'cliente' ? 'No hay unidades para vincular' : 'No hay clientes para vincular'); return; }
+  document.getElementById('v-objetivo').innerHTML = candidatos.join('');
+  document.getElementById('v-relacion').innerHTML = opts(RELACIONES, 'interesado');
+  document.getElementById('v-notas').value = '';
+  document.getElementById('v-modo').value = modo;
+  document.getElementById('v-origen-id').value = origenId;
+  document.getElementById('v-label').textContent = modo === 'cliente' ? 'Unidad (no vendidas)' : 'Cliente';
+  document.getElementById('modal-vincular-title').textContent = modo === 'cliente' ? 'Vincular unidad' : 'Vincular cliente';
+  openModal('modal-vincular');
+}
+
+async function guardarVinculo() {
+  const modo = document.getElementById('v-modo').value;
+  const origen = document.getElementById('v-origen-id').value;
+  const objetivo = document.getElementById('v-objetivo').value;
+  const data = {
+    cliente_id: modo === 'cliente' ? origen : objetivo,
+    unidad_id: modo === 'cliente' ? objetivo : origen,
+    relacion: document.getElementById('v-relacion').value,
+    notas: document.getElementById('v-notas').value.trim() || null,
+  };
+  try {
+    await api('cliente_unidades', 'POST', data);
+    toast('✅ Vinculado');
+    closeModal('modal-vincular');
+    await recargarManteniendoVista();
+  } catch(e) { toast('Error: ' + e.message); }
+}
+
+async function desvincular(id) {
+  if (!confirm('¿Quitar este vínculo?')) return;
+  try {
+    await api(`cliente_unidades?id=eq.${id}`, 'DELETE');
+    await recargarManteniendoVista();
+  } catch(e) { toast('Error: ' + e.message); }
 }
 
 initAuth();

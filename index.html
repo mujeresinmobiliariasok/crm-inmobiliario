@@ -129,6 +129,19 @@
   .form-row textarea { min-height: 80px; resize: vertical; }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 
+  /* ENVIAR PROPIEDADES */
+  .modal.modal-wide { width: 760px; }
+  .env-filtros { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .env-filtros input, .env-filtros select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; }
+  .env-lista { border: 1px solid var(--line); border-radius: 10px; max-height: 300px; overflow-y: auto; margin-bottom: 14px; }
+  .env-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+  .env-item:last-child { border-bottom: none; }
+  .env-item:hover { background: var(--paper-dim); }
+  .env-item input { margin-top: 3px; }
+  .env-nombre { font-weight: 700; }
+  .env-meta { color: var(--gray); font-size: 12px; margin-top: 2px; }
+  .env-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: #E6F4F1; color: var(--teal); margin-left: 6px; vertical-align: middle; }
+
   /* DETALLE CLIENTE */
   .detail-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; }
   .detail-card { background: var(--white); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
@@ -428,6 +441,45 @@
     <div class="modal-footer">
       <button class="btn btn-secondary" onclick="closeModal('modal-historial')">Cancelar</button>
       <button class="btn btn-primary" onclick="guardarHistorial()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ENVIAR PROPIEDADES (catálogo leído de las páginas web) -->
+<div class="modal-overlay" id="modal-enviar">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <div class="modal-title" id="env-titulo">Enviar propiedades</div>
+      <button class="modal-close" onclick="closeModal('modal-enviar')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="env-filtros">
+        <input id="env-q" placeholder="🔍 Buscar por nombre o zona..." oninput="renderListaEnvio()">
+        <select id="env-pagina" onchange="renderListaEnvio()">
+          <option value="">Todas las páginas</option>
+          <option value="inversiones">Inversiones (pozo)</option>
+          <option value="especiales">Especiales</option>
+          <option value="nordeste">Nordeste</option>
+        </select>
+        <select id="env-ticket" onchange="renderListaEnvio()">
+          <option value="">Todo ticket</option>
+          <option value="bajo">Bajo · hasta USD 200k</option>
+          <option value="medio">Medio · USD 200k a 500k</option>
+          <option value="alto">Alto · más de USD 500k</option>
+        </select>
+      </div>
+      <div class="env-lista" id="env-lista"><div class="empty-state" style="padding:30px"><p>Cargando catálogo...</p></div></div>
+      <div class="form-row" style="margin-bottom:0">
+        <label>Mensaje (los links se agregan solos)</label>
+        <textarea id="env-mensaje" style="min-height:70px"></textarea>
+      </div>
+      <input type="hidden" id="env-cliente-id">
+    </div>
+    <div class="modal-footer">
+      <span id="env-cuenta" style="margin-right:auto;font-size:13px;color:var(--gray)">0 seleccionadas</span>
+      <button class="btn btn-secondary" onclick="closeModal('modal-enviar')">Cancelar</button>
+      <button class="btn" style="background:#4A90D9;color:#fff" onclick="enviarSeleccion('Email')">✉️ Enviar por email</button>
+      <button class="btn" style="background:#25D366;color:#fff" onclick="enviarSeleccion('WhatsApp')">💬 Enviar por WhatsApp</button>
     </div>
   </div>
 </div>
@@ -1038,6 +1090,7 @@ function renderDetalle(clienteId) {
         <button class="btn btn-secondary btn-sm" onclick="editarCliente('${esc(c.id)}')">✏️ Editar</button>
         <button class="btn btn-danger btn-sm" onclick="eliminarCliente('${esc(c.id)}')">🗑 Eliminar</button>
         <button class="btn btn-primary btn-sm" onclick="abrirHistorial('${esc(c.id)}')">+ Registrar contacto</button>
+        <button class="btn btn-sm btn-primary" onclick="abrirEnviarPropiedades('${esc(c.id)}')">🏠 Enviar propiedades</button>
         <button class="btn btn-sm" style="background:#25D366;color:#fff" onclick="abrirWhatsApp('${esc(c.id)}')">💬 WhatsApp</button>
         ${c.email ? `<button class="btn btn-sm" style="background:#4A90D9;color:#fff" onclick="abrirMail('${esc(c.id)}')">✉️ Email</button>` : ''}
       </div>
@@ -1286,9 +1339,132 @@ function selectColor(el) {
   el.textContent = '✓';
 }
 
+// wa.me necesita el número con código de país. Si el teléfono está cargado
+// como número argentino sin código (11 5555-0000 o 011 15...), se completa con 549.
+function numeroWhatsApp(tel) {
+  let n = String(tel || '').replace(/\D/g, '');
+  if (!n) return '';
+  if (n.startsWith('00')) return n.slice(2);
+  if (n.startsWith('54')) return n;
+  if (n.startsWith('0')) n = n.slice(1);
+  if (n.length === 12 && n.slice(2, 4) === '15') n = n.slice(0, 2) + n.slice(4);
+  return n.length === 10 ? '549' + n : n;
+}
+
+// --- ENVIAR PROPIEDADES ---
+// El catálogo se genera en el repo de las páginas (herramientas/generar-catalogo.js):
+// nadie carga desarrollos a mano en el CRM.
+const CATALOGO_URL = 'https://inversiones.mujeresinmobiliarias.com/catalogo.json';
+let catalogo = null;
+let envSeleccion = new Set();
+
+async function cargarCatalogo() {
+  if (catalogo) return catalogo;
+  const res = await fetch(CATALOGO_URL, { cache: 'no-cache' });
+  if (!res.ok) throw new Error('No se pudo leer el catálogo de las páginas');
+  const data = await res.json();
+  catalogo = (data.productos || []).filter(p => p.disponible !== false);
+  return catalogo;
+}
+
+// Qué le interesa al cliente, según lo que dejó en el formulario y por dónde entró
+function perfilCliente(c) {
+  const t = (c.ticket_interes || '').toLowerCase();
+  const ticket = t.startsWith('bajo') ? 'bajo' : t.startsWith('medio') ? 'medio' : t.startsWith('alto') ? 'alto' : '';
+  const pagina = c.origen === 'Landing' ? 'inversiones' : c.origen === 'Web' ? 'especiales' : '';
+  const texto = `${c.notas || ''} ${c.mensaje || ''}`.toLowerCase();
+  return { ticket, pagina, texto };
+}
+
+function puntajeProducto(p, perfil) {
+  let pts = 0;
+  if (perfil.ticket && (p.tickets || []).includes(perfil.ticket)) pts += 2;
+  if (perfil.pagina && p.pagina === perfil.pagina) pts += 1;
+  if (perfil.texto && p.categoria && perfil.texto.includes(p.categoria.replace(/s$/, ''))) pts += 1;
+  return pts;
+}
+
+async function abrirEnviarPropiedades(clienteId) {
+  const c = state.clientes.find(x => x.id === clienteId);
+  if (!c) return;
+  envSeleccion = new Set();
+  document.getElementById('env-cliente-id').value = clienteId;
+  document.getElementById('env-titulo').textContent = `Enviar propiedades a ${c.nombre || ''} ${c.apellido || ''}`.trim();
+  document.getElementById('env-q').value = '';
+  document.getElementById('env-pagina').value = '';
+  document.getElementById('env-ticket').value = perfilCliente(c).ticket;
+  document.getElementById('env-mensaje').value = `Hola ${c.nombre || ''}, te comparto estas opciones que pueden interesarte:`;
+  openModal('modal-enviar');
+  try {
+    await cargarCatalogo();
+    renderListaEnvio();
+  } catch (e) {
+    document.getElementById('env-lista').innerHTML = `<div class="empty-state" style="padding:30px"><p>${esc(e.message)}</p></div>`;
+  }
+}
+
+function renderListaEnvio() {
+  if (!catalogo) return;
+  const c = state.clientes.find(x => x.id === document.getElementById('env-cliente-id').value) || {};
+  const perfil = perfilCliente(c);
+  const q = document.getElementById('env-q').value.toLowerCase().trim();
+  const pagina = document.getElementById('env-pagina').value;
+  const ticket = document.getElementById('env-ticket').value;
+  const lista = catalogo
+    .filter(p => (!q || `${p.nombre} ${p.zona} ${p.tipo}`.toLowerCase().includes(q))
+      && (!pagina || p.pagina === pagina)
+      && (!ticket || (p.tickets || []).includes(ticket)))
+    .map(p => ({ p, pts: puntajeProducto(p, perfil) }))
+    .sort((a, b) => b.pts - a.pts || (a.p.precio_desde_usd || 0) - (b.p.precio_desde_usd || 0));
+  document.getElementById('env-lista').innerHTML = lista.length ? lista.map(({ p, pts }) => `
+    <label class="env-item">
+      <input type="checkbox" ${envSeleccion.has(p.codigo) ? 'checked' : ''} onchange="toggleEnvio('${esc(p.codigo)}', this.checked)">
+      <div>
+        <div class="env-nombre">${esc(p.nombre)}${pts >= 3 ? '<span class="env-badge">Sugerida</span>' : ''}</div>
+        <div class="env-meta">${esc(p.zona)} · ${esc(p.tipo)} · ${esc(p.precio)}${p.estado ? ' · ' + esc(p.estado) : ''}</div>
+      </div>
+    </label>`).join('') : '<div class="empty-state" style="padding:30px"><p>No hay propiedades con ese filtro.</p></div>';
+  document.getElementById('env-cuenta').textContent = `${envSeleccion.size} seleccionada${envSeleccion.size === 1 ? '' : 's'}`;
+}
+
+function toggleEnvio(codigo, on) {
+  if (on) envSeleccion.add(codigo); else envSeleccion.delete(codigo);
+  document.getElementById('env-cuenta').textContent = `${envSeleccion.size} seleccionada${envSeleccion.size === 1 ? '' : 's'}`;
+}
+
+// ref=crm marca que el cliente llegó por un envío del CRM
+const linkConMarca = url => url.replace(/^([^#]*?)(\?[^#]*)?(#.*)?$/, (m, base, qs, hash) => `${base}${qs ? qs + '&' : '?'}ref=crm${hash || ''}`);
+
+async function enviarSeleccion(canal) {
+  const clienteId = document.getElementById('env-cliente-id').value;
+  const c = state.clientes.find(x => x.id === clienteId);
+  const elegidas = (catalogo || []).filter(p => envSeleccion.has(p.codigo));
+  if (!elegidas.length) { toast('Elegí al menos una propiedad'); return; }
+  const intro = document.getElementById('env-mensaje').value.trim();
+  const lineas = elegidas.map(p => `• ${p.nombre} (${p.zona}) · ${p.precio}\n${linkConMarca(p.url)}`);
+  const texto = `${intro}\n\n${lineas.join('\n\n')}\n\nCualquier consulta, estoy a disposición.\nMujeres Inmobiliarias`;
+  if (canal === 'WhatsApp') {
+    const num = numeroWhatsApp(c?.telefono);
+    if (!num) { toast('Este cliente no tiene teléfono cargado'); return; }
+    window.open(`https://wa.me/${num}?text=${encodeURIComponent(texto)}`, '_blank');
+  } else {
+    if (!c?.email) { toast('Este cliente no tiene email cargado'); return; }
+    const asunto = encodeURIComponent('Mujeres Inmobiliarias - Propiedades para vos');
+    window.open(`mailto:${encodeURIComponent(c.email)}?subject=${asunto}&body=${encodeURIComponent(texto.replace(/\n/g, '\r\n'))}`, '_blank');
+  }
+  try {
+    await api('historial', 'POST', { cliente_id: clienteId, tipo: canal, descripcion: `Envió propiedades: ${elegidas.map(p => p.nombre).join(', ')}` });
+    closeModal('modal-enviar');
+    toast('✅ Envío registrado en el historial');
+    await loadAll();
+    state.clienteDetalle = clienteId;
+    render();
+  } catch (e) { toast('Se abrió el envío, pero no se pudo registrar: ' + e.message); }
+}
+
 function abrirWhatsApp(id) {
   const c = state.clientes.find(x => x.id === id);
-  const num = (c?.telefono || '').replace(/\D/g,'');
+  const num = numeroWhatsApp(c?.telefono);
   if (!num) { toast('Este cliente no tiene teléfono cargado'); return; }
   const msg = encodeURIComponent(`Hola ${c.nombre || ''}, te contactamos desde Mujeres Inmobiliarias.`);
   window.open(`https://wa.me/${num}?text=${msg}`, '_blank');

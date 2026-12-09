@@ -56,6 +56,7 @@
   .btn-secondary { background: var(--paper-dim); color: var(--ink); border: 1px solid var(--line); }
   .btn-secondary:hover { background: var(--line); }
   .btn-danger { background: var(--terra-soft); color: var(--terracotta); }
+  body.rol-vendedor .solo-socio { display: none !important; }
   .btn-danger:hover { background: var(--terracotta); color: #fff; }
   .btn-sm { padding: 5px 11px; font-size: 12px; }
   .btn:disabled { opacity: .4; cursor: not-allowed; }
@@ -290,6 +291,9 @@
   <div class="nav-item" onclick="showSection('etiquetas')" id="nav-etiquetas">
     <span class="nav-icon">🏷️</span> Etiquetas
   </div>
+  <div class="nav-item solo-socio" onclick="showSection('equipo')" id="nav-equipo">
+    <span class="nav-icon">🛡️</span> Equipo
+  </div>
   <div style="margin-top:auto;padding-top:20px;">
     <div class="user-badge" onclick="doLogout()">
       <div class="user-avatar" id="user-avatar">?</div>
@@ -385,6 +389,10 @@
           <label>Unidad</label>
           <select id="f-uni-origen"></select>
         </div>
+      </div>
+      <div class="form-row solo-socio">
+        <label>Asignado a</label>
+        <select id="f-asignado"></select>
       </div>
       <div class="form-row">
         <label>Notas</label>
@@ -759,7 +767,7 @@ const api = async (path, method = 'GET', body = null, extra = {}) => {
   return res.json().catch(() => null);
 };
 
-let state = { clientes: [], etiquetas: [], clienteEtiquetas: [], historial: [], emprendimientos: [], unidades: [], clienteUnidades: [], seccion: 'dashboard', clienteDetalle: null, unidadDetalle: null, empDetalle: null, propTab: 'unidades' };
+let state = { clientes: [], etiquetas: [], clienteEtiquetas: [], historial: [], emprendimientos: [], unidades: [], clienteUnidades: [], perfil: null, perfiles: [], seccion: 'dashboard', clienteDetalle: null, unidadDetalle: null, empDetalle: null, propTab: 'unidades' };
 
 const ETAPAS = [
   { key: 'nuevo', label: 'Nuevo', cls: 'etapa-nuevo', chip: 'chip-nuevo' },
@@ -774,6 +782,16 @@ const ETAPAS = [
 const esc = v => String(v ?? '').replace(/[&<>"'`]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[ch]));
 const safeColor = v => /^#[0-9a-fA-F]{3,8}$/.test(String(v||'')) ? v : '#888888';
 const safeKey = v => String(v ?? '').replace(/[^a-zA-Z0-9_-]/g, '');
+
+const esSocio = () => state.perfil?.rol === 'socio_gerente' && state.perfil?.activo !== false;
+const nombrePerfil = id => { const p = state.perfiles.find(x => x.id === id); return p ? (p.nombre || 'Sin nombre') : (id ? 'Otro usuario' : 'Sin asignar'); };
+function llenarAsignado(valor) {
+  const sel = document.getElementById('f-asignado');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">Sin asignar</option>' + state.perfiles.filter(p => p.activo !== false)
+    .map(p => `<option value="${esc(p.id)}">${esc(p.nombre || 'Sin nombre')} · ${p.rol === 'socio_gerente' ? 'Socio gerente' : 'Vendedor'}</option>`).join('');
+  sel.value = valor || '';
+}
 
 const fmtFecha = d => new Date(d).toLocaleDateString('es-AR', { day:'2-digit', month:'short', year:'numeric' });
 const fmtHora = d => new Date(d).toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit' });
@@ -804,6 +822,12 @@ async function loadAll() {
     state.etiquetas = etiquetas || [];
     state.clienteEtiquetas = ce || [];
     state.historial = hist || [];
+    // Roles: perfil propio y (si es socia) el equipo completo
+    const uid = currentSession?.user?.id;
+    state.perfiles = await api('perfiles?select=id,nombre,rol,activo&order=nombre.asc').catch(() => []) || [];
+    state.perfil = state.perfiles.find(p => p.id === uid) || null;
+    document.body.classList.toggle('rol-vendedor', !esSocio());
+    if (!esSocio() && state.seccion === 'equipo') state.seccion = 'dashboard';
     // Propiedades: si alguna tabla no responde, el resto del CRM sigue funcionando
     const [emps, unis, cus] = await Promise.all([
       api('emprendimientos?order=nombre.asc').catch(() => []),
@@ -828,7 +852,7 @@ function showSection(sec) {
   state.empDetalle = null;
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.getElementById('nav-' + sec)?.classList.add('active');
-  const titles = { dashboard: ['Dashboard', 'Resumen general del CRM'], clientes: ['Clientes', 'Todos los leads y clientes'], embudo: ['Embudo de ventas', 'Estado de cada lead en el proceso'], etiquetas: ['Etiquetas', 'Clasificaciones personalizadas'], propiedades: ['Propiedades', 'Emprendimientos y unidades'] };
+  const titles = { dashboard: ['Dashboard', 'Resumen general del CRM'], clientes: ['Clientes', 'Todos los leads y clientes'], embudo: ['Embudo de ventas', 'Estado de cada lead en el proceso'], etiquetas: ['Etiquetas', 'Clasificaciones personalizadas'], propiedades: ['Propiedades', 'Emprendimientos y unidades'], equipo: ['Equipo', 'Roles y accesos de cada usuaria'] };
   const [t, s] = titles[sec] || ['CRM', ''];
   document.getElementById('topbar-title').textContent = t;
   document.getElementById('topbar-sub').textContent = s;
@@ -845,6 +869,7 @@ function render() {
   else if (state.seccion === 'embudo') c.innerHTML = renderEmbudo();
   else if (state.seccion === 'etiquetas') c.innerHTML = renderEtiquetas();
   else if (state.seccion === 'propiedades') c.innerHTML = renderPropiedades();
+  else if (state.seccion === 'equipo') c.innerHTML = esSocio() ? renderEquipo() : '';
 }
 
 function renderDashboard() {
@@ -935,7 +960,7 @@ function renderFilasClientes(lista) {
         <div style="display:flex;gap:6px">
           <button class="btn btn-sm btn-secondary" onclick="verCliente('${esc(c.id)}')">Ver</button>
           <button class="btn btn-sm btn-primary" onclick="editarCliente('${esc(c.id)}')">Editar</button>
-          <button class="btn btn-sm btn-danger" onclick="eliminarCliente('${esc(c.id)}')" title="Eliminar cliente">🗑</button>
+          <button class="btn btn-sm btn-danger solo-socio" onclick="eliminarCliente('${esc(c.id)}')" title="Eliminar cliente">🗑</button>
         </div>
       </td>
     </tr>`;
@@ -984,7 +1009,7 @@ function renderEmbudo() {
 function renderEtiquetas() {
   return `
     <div style="display:flex;justify-content:flex-end;margin-bottom:16px">
-      <button class="btn btn-primary" onclick="openModal('modal-etiqueta')">+ Nueva etiqueta</button>
+      <button class="btn btn-primary solo-socio" onclick="openModal('modal-etiqueta')">+ Nueva etiqueta</button>
     </div>
     <div class="table-wrap">
       <table>
@@ -996,7 +1021,7 @@ function renderEtiquetas() {
               <td><span class="etiqueta-chip" style="background:${safeColor(e.color)}">${esc(e.nombre)}</span></td>
               <td><span style="font-family:monospace;font-size:12px;color:var(--gray)">${esc(e.color)}</span></td>
               <td>${count} cliente${count !== 1 ? 's' : ''}</td>
-              <td><button class="btn btn-sm btn-danger" onclick="eliminarEtiqueta('${esc(e.id)}')">Eliminar</button></td>
+              <td><button class="btn btn-sm btn-danger solo-socio" onclick="eliminarEtiqueta('${esc(e.id)}')">Eliminar</button></td>
             </tr>`;
           }).join('') : `<tr><td colspan="4"><div class="empty-state" style="padding:40px"><div class="empty-icon">🏷️</div><p>No hay etiquetas aún. ¡Creá la primera!</p></div></td></tr>`}
         </tbody>
@@ -1021,7 +1046,7 @@ function renderDetalle(clienteId) {
       ${c.temperatura ? `<span class="chip chip-temp-${safeKey(c.temperatura)}">${esc(c.temperatura)}</span>` : ''}
       <div style="margin-left:auto;display:flex;gap:8px">
         <button class="btn btn-secondary btn-sm" onclick="editarCliente('${esc(c.id)}')">✏️ Editar</button>
-        <button class="btn btn-danger btn-sm" onclick="eliminarCliente('${esc(c.id)}')">🗑 Eliminar</button>
+        <button class="btn btn-danger btn-sm solo-socio" onclick="eliminarCliente('${esc(c.id)}')">🗑 Eliminar</button>
         <button class="btn btn-primary btn-sm" onclick="abrirHistorial('${esc(c.id)}')">+ Registrar contacto</button>
         <button class="btn btn-sm" style="background:#25D366;color:#fff" onclick="abrirWhatsApp('${esc(c.id)}')">💬 WhatsApp</button>
         ${c.email ? `<button class="btn btn-sm" style="background:#4A90D9;color:#fff" onclick="abrirMail('${esc(c.id)}')">✉️ Email</button>` : ''}
@@ -1035,6 +1060,7 @@ function renderDetalle(clienteId) {
             <div class="detail-field"><div class="detail-label">Teléfono</div><div class="detail-value">${esc(c.telefono||'—')}</div></div>
             <div class="detail-field"><div class="detail-label">Email</div><div class="detail-value">${esc(c.email||'—')}</div></div>
             <div class="detail-field"><div class="detail-label">Origen</div><div class="detail-value">${esc(c.origen||'—')}</div></div>
+            <div class="detail-field"><div class="detail-label">Asignado a</div><div class="detail-value">${esc(nombrePerfil(c.asignado_a))}</div></div>
             <div class="detail-field"><div class="detail-label">Ingreso</div><div class="detail-value">${fmtFecha(c.created_at)}</div></div>
             ${renderOrigenCliente(c)}
           </div>
@@ -1098,6 +1124,7 @@ function openModalNuevoCliente() {
   document.getElementById('f-etapa').value = 'nuevo';
   document.getElementById('f-notas').value = '';
   llenarOrigen('', '');
+  llenarAsignado('');
   document.getElementById('modal-cliente-title').textContent = 'Nuevo cliente';
   openModal('modal-cliente');
 }
@@ -1115,6 +1142,7 @@ function editarCliente(id) {
   document.getElementById('f-etapa').value = c.etapa || 'nuevo';
   document.getElementById('f-notas').value = c.notas || '';
   llenarOrigen(c.emprendimiento_origen_id || '', c.unidad_origen_id || '');
+  llenarAsignado(c.asignado_a || '');
   document.getElementById('modal-cliente-title').textContent = 'Editar cliente';
   openModal('modal-cliente');
 }
@@ -1135,6 +1163,9 @@ async function guardarCliente() {
     emprendimiento_origen_id: document.getElementById('f-emp-origen').value || null,
     unidad_origen_id: document.getElementById('f-uni-origen').value || null,
   };
+  // Socias eligen a quién asignar; un vendedor que carga un cliente queda como responsable
+  if (esSocio()) data.asignado_a = document.getElementById('f-asignado').value || null;
+  else if (!id) data.asignado_a = currentSession?.user?.id || null;
   try {
     if (id) {
       await api(`clientes?id=eq.${id}`, 'PATCH', data);
@@ -1699,6 +1730,50 @@ function renderOrigenCliente(c) {
   const val = u ? `<a href="#" onclick="verUnidad('${safeKey(u.id)}');return false">${nombreUnidad(u)}</a>`
     : `<a href="#" onclick="verEmp('${safeKey(e.id)}');return false">${esc(e.nombre)}</a>`;
   return `<div class="detail-field" style="grid-column:1/-1"><div class="detail-label">Ingresó por</div><div class="detail-value">${val}</div></div>`;
+}
+
+// --- EQUIPO (solo socias gerentes) ---
+function renderEquipo() {
+  const asignados = id => state.clientes.filter(c => c.asignado_a === id).length;
+  const sinAsignar = state.clientes.filter(c => !c.asignado_a).length;
+  return `
+    <div style="font-size:13px;color:var(--gray);margin-bottom:14px">
+      Las cuentas nuevas entran como <b>Vendedor</b>. Un vendedor solo ve los clientes que tiene asignados.
+      Hay <b>${sinAsignar}</b> cliente${sinAsignar !== 1 ? 's' : ''} sin asignar.
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Nombre</th><th>Rol</th><th>Estado</th><th>Clientes asignados</th></tr></thead>
+        <tbody>
+          ${state.perfiles.map(p => {
+            const yo = p.id === currentSession?.user?.id;
+            return `<tr>
+              <td class="td-name">${esc(p.nombre || 'Sin nombre')}${yo ? ' <span class="td-sub">(vos)</span>' : ''}</td>
+              <td><select class="filter-select" ${yo ? 'disabled' : ''} onchange="cambiarRol('${esc(p.id)}', this.value)">
+                <option value="vendedor" ${p.rol === 'vendedor' ? 'selected' : ''}>Vendedor</option>
+                <option value="socio_gerente" ${p.rol === 'socio_gerente' ? 'selected' : ''}>Socio gerente</option>
+              </select></td>
+              <td><select class="filter-select" ${yo ? 'disabled' : ''} onchange="cambiarActivo('${esc(p.id)}', this.value === 'si')">
+                <option value="si" ${p.activo !== false ? 'selected' : ''}>Activo</option>
+                <option value="no" ${p.activo === false ? 'selected' : ''}>Inactivo</option>
+              </select></td>
+              <td>${asignados(p.id)}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+async function cambiarRol(id, rol) {
+  try { await api(`perfiles?id=eq.${encodeURIComponent(id)}`, 'PATCH', { rol }); toast('✅ Rol actualizado'); await loadAll(); }
+  catch(e) { toast('Error: ' + e.message); }
+}
+
+async function cambiarActivo(id, activo) {
+  try { await api(`perfiles?id=eq.${encodeURIComponent(id)}`, 'PATCH', { activo }); toast(activo ? '✅ Cuenta activada' : 'Cuenta desactivada'); await loadAll(); }
+  catch(e) { toast('Error: ' + e.message); }
 }
 
 initAuth();

@@ -65,7 +65,12 @@
   .embudo-col { background: var(--white); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .embudo-header { padding: 10px 14px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
   .embudo-count { font-size: 18px; font-weight: 800; }
-  .embudo-body { padding: 10px; min-height: 120px; }
+  .embudo-body { padding: 10px; min-height: 120px; max-height: calc(100vh - 250px); overflow-y: auto; }
+  .embudo-ayuda { font-size: 12px; color: var(--gray); margin-bottom: 10px; }
+  .embudo-card[draggable="true"] { cursor: grab; }
+  .embudo-card.arrastrando { opacity: .4; cursor: grabbing; }
+  .embudo-col.soltar-aqui { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal-soft); }
+  .embudo-col.soltar-aqui .embudo-body { background: var(--teal-soft); }
   .embudo-card { background: var(--paper); border: 1px solid var(--line); border-radius: 7px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; transition: all .12s; }
   .embudo-card:hover { border-color: var(--teal); background: var(--teal-soft); }
   .embudo-card-name { font-size: 13px; font-weight: 600; margin-bottom: 3px; }
@@ -1024,18 +1029,19 @@ function filtrarClientes() {
 
 function renderEmbudo() {
   return `
+    <div class="embudo-ayuda">Arrastrá las tarjetas para pasar un cliente de una etapa a otra. Con un clic abrís su ficha.</div>
     <div class="embudo">
       ${ETAPAS.map(etapa => {
         const clientes = state.clientes.filter(c => c.etapa === etapa.key);
         return `
-          <div class="embudo-col ${etapa.cls}">
+          <div class="embudo-col ${etapa.cls}" ondragover="embudoSobre(event)" ondrop="embudoSoltar(event,'${etapa.key}')">
             <div class="embudo-header">
               <span>${etapa.label}</span>
               <span class="embudo-count">${clientes.length}</span>
             </div>
             <div class="embudo-body">
               ${clientes.length ? clientes.map(c => `
-                <div class="embudo-card" onclick="verCliente('${esc(c.id)}')">
+                <div class="embudo-card" draggable="true" ondragstart="embudoArrastrar(event,'${esc(c.id)}')" ondragend="embudoFin()" onclick="verCliente('${esc(c.id)}')">
                   <div class="embudo-card-name">${esc(c.nombre)} ${esc(c.apellido)}</div>
                   <div class="embudo-card-meta">${esc(c.origen||'Sin origen')} · ${esc(c.temperatura)}</div>
                 </div>
@@ -1046,6 +1052,58 @@ function renderEmbudo() {
       }).join('')}
     </div>
   `;
+}
+
+// --- Embudo: arrastrar y soltar ---
+let embudoArrastrando = null;
+
+function embudoArrastrar(ev, id) {
+  embudoArrastrando = id;
+  ev.dataTransfer.effectAllowed = 'move';
+  ev.dataTransfer.setData('text/plain', id);   // Firefox lo necesita para iniciar el arrastre
+  ev.currentTarget.classList.add('arrastrando');
+}
+
+function embudoFin() {
+  embudoArrastrando = null;
+  document.querySelectorAll('.embudo-card.arrastrando').forEach(el => el.classList.remove('arrastrando'));
+  document.querySelectorAll('.embudo-col.soltar-aqui').forEach(el => el.classList.remove('soltar-aqui'));
+}
+
+function embudoSobre(ev) {
+  if (!embudoArrastrando) return;
+  ev.preventDefault();                          // sin esto el navegador no deja soltar
+  ev.dataTransfer.dropEffect = 'move';
+  const col = ev.currentTarget;
+  if (!col.classList.contains('soltar-aqui')) {
+    document.querySelectorAll('.embudo-col.soltar-aqui').forEach(el => el.classList.remove('soltar-aqui'));
+    col.classList.add('soltar-aqui');
+  }
+}
+
+async function embudoSoltar(ev, etapa) {
+  ev.preventDefault();
+  const id = embudoArrastrando;
+  embudoFin();
+  if (id) await moverClienteDeEtapa(id, etapa);
+}
+
+async function moverClienteDeEtapa(id, etapa) {
+  const c = state.clientes.find(x => x.id === id);
+  if (!c || c.etapa === etapa) return;
+  const anterior = c.etapa;
+  c.etapa = etapa;                              // se ve al instante
+  render();
+  const nombre = `${c.nombre} ${c.apellido || ''}`.trim();
+  const destino = ETAPAS.find(e => e.key === etapa)?.label || etapa;
+  try {
+    await api(`clientes?id=eq.${encodeURIComponent(id)}`, 'PATCH', { etapa });
+    toast(`✅ ${nombre} → ${destino}`);
+  } catch (e) {
+    c.etapa = anterior;                         // si no se pudo guardar, vuelve a donde estaba
+    render();
+    toast('No se pudo mover a ' + nombre + ': ' + e.message, 4000);
+  }
 }
 
 function renderEtiquetas() {

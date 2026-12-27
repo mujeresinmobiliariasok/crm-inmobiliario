@@ -157,9 +157,9 @@ notify pgrst, 'reload schema';
 -- ---------------------------------------------------------------------------------------------
 -- PARA DESHACER (no se ejecuta; copiar y correr solo si hiciera falta volver atrás)
 -- ---------------------------------------------------------------------------------------------
--- -- Deshace migracion_consultas_web.sql: quita los disparadores, funciones, el historial y la columna nueva,
--- -- y deja la política de alta anónima como estaba. Los clientes y sus datos no se tocan.
--- -- (Se pierde lo guardado en consultas_web y en clientes.proyecto_interes.)
+-- Deshace migracion_consultas_web.sql: quita los disparadores, funciones, el historial y la columna nueva,
+-- y deja la política de alta anónima como estaba. Los clientes y sus datos no se tocan.
+-- (Se pierde lo guardado en consultas_web y en clientes.proyecto_interes.)
 -- drop trigger  clientes_web_despues on public.clientes;
 -- drop trigger  clientes_web_antes   on public.clientes;
 -- drop function public.clientes_web_despues();

@@ -369,9 +369,11 @@
             <option value="WhatsApp">WhatsApp</option>
             <option value="Instagram">Instagram</option>
             <option value="Facebook">Facebook</option>
+            <option value="Meta Ads">Meta Ads</option>
             <option value="Referido">Referido</option>
             <option value="Web">Web</option>
             <option value="Landing">Landing</option>
+            <option value="Nordeste">Nordeste</option>
             <option value="Otro">Otro</option>
           </select>
         </div>
@@ -817,7 +819,7 @@ const api = async (path, method = 'GET', body = null, extra = {}) => {
   return res.json().catch(() => null);
 };
 
-let state = { clientes: [], etiquetas: [], clienteEtiquetas: [], historial: [], emprendimientos: [], unidades: [], clienteUnidades: [], seccion: 'dashboard', clienteDetalle: null, unidadDetalle: null, empDetalle: null, propTab: 'unidades' };
+let state = { clientes: [], etiquetas: [], clienteEtiquetas: [], historial: [], emprendimientos: [], unidades: [], clienteUnidades: [], consultasWeb: [], consultasPorCliente: new Map(), seccion: 'dashboard', clienteDetalle: null, unidadDetalle: null, empDetalle: null, propTab: 'unidades' };
 
 const ETAPAS = [
   { key: 'nuevo', label: 'Nuevo', cls: 'etapa-nuevo', chip: 'chip-nuevo' },
@@ -863,14 +865,27 @@ async function loadAll() {
     state.clienteEtiquetas = ce || [];
     state.historial = hist || [];
     // Propiedades: si alguna tabla no responde, el resto del CRM sigue funcionando
-    const [emps, unis, cus] = await Promise.all([
+    const [emps, unis, cus, cons] = await Promise.all([
       api('emprendimientos?order=nombre.asc').catch(() => []),
       api('unidades?select=*').catch(() => []),
       api('cliente_unidades?select=*').catch(() => []),
+      api('consultas_web?select=*&order=created_at.desc').catch(() => []),
     ]);
     state.emprendimientos = emps || [];
     state.unidades = unis || [];
     state.clienteUnidades = cus || [];
+    // Consultas que llegaron desde las páginas, agrupadas por cliente (la más nueva primero)
+    state.consultasWeb = cons || [];
+    state.consultasPorCliente = new Map();
+    for (const q of state.consultasWeb) {
+      if (!state.consultasPorCliente.has(q.cliente_id)) state.consultasPorCliente.set(q.cliente_id, []);
+      state.consultasPorCliente.get(q.cliente_id).push(q);
+    }
+    // Nombres de los proyectos: se lee el catálogo de las páginas una sola vez; si no responde, se muestran los códigos legibles.
+    if (!catalogo && !catalogoIntentado) {
+      catalogoIntentado = true;
+      await Promise.race([cargarCatalogo().catch(() => null), new Promise(r => setTimeout(r, 2500))]);
+    }
     document.getElementById('count-propiedades').textContent = state.unidades.length;
     document.getElementById('count-clientes').textContent = state.clientes.length;
     render();
@@ -948,13 +963,39 @@ function renderDashboard() {
 }
 
 // Orígenes que usan las páginas *.mujeresinmobiliarias.com al cargar la consulta
-const ORIGENES_WEB = ['Landing', 'Web'];
-const esDeWeb = c => ORIGENES_WEB.includes(c.origen);
+const ORIGENES_WEB = ['Landing', 'Web', 'Nordeste'];
+const PAGINAS_WEB = { inversiones: 'Inversiones', especiales: 'Propiedades especiales', nordeste: 'Nordeste de Brasil' };
+const consultasDe = id => state.consultasPorCliente.get(id) || [];
+// "De las páginas": entró por una de ellas, o consultó alguna vez desde una (aunque haya entrado por otro lado).
+const esDeWeb = c => ORIGENES_WEB.includes(c.origen) || consultasDe(c.id).length > 0;
 function origenesUsados() {
   return [...new Set(state.clientes.map(c => c.origen).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
 }
 
+// Proyectos: el código viene del catálogo de las páginas (inv-…, esp-…, ter-…). Sin catálogo se muestra el código legible.
+function nombreProyecto(codigo) {
+  if (!codigo) return '';
+  const p = catalogoTodos.find(x => x.codigo === codigo);
+  if (p) return p.nombre;
+  const base = String(codigo).replace(/^(inv|esp|ter)-/, '').replace(/-/g, ' ');
+  return base.charAt(0).toUpperCase() + base.slice(1);
+}
+function urlProyecto(codigo) {
+  const p = catalogoTodos.find(x => x.codigo === codigo);
+  return p && /^https:\/\//.test(p.url || '') ? p.url : '';
+}
+// Todos los proyectos por los que una persona mostró interés (el último + los de su historial de consultas)
+function proyectosDeCliente(c) {
+  return [...new Set([c.proyecto_interes, ...consultasDe(c.id).map(q => q.proyecto_codigo)].filter(Boolean))];
+}
+function proyectosUsados() {
+  return [...new Set(state.clientes.flatMap(proyectosDeCliente))]
+    .map(codigo => ({ codigo, nombre: nombreProyecto(codigo) }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
+
 function renderClientes() {
+  const proyectos = proyectosUsados();
   return `
     <div class="table-wrap">
       <div class="table-toolbar">
@@ -971,9 +1012,13 @@ function renderClientes() {
         </select>
         <select class="filter-select" id="filter-origen" onchange="filtrarClientes()">
           <option value="">Todo origen</option>
-          <option value="__web">🌐 Páginas web (Landing + Web)</option>
+          <option value="__web">🌐 Consultas de las páginas</option>
           ${origenesUsados().map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}
         </select>
+        ${proyectos.length ? `<select class="filter-select" id="filter-proyecto" onchange="filtrarClientes()">
+          <option value="">Todo proyecto</option>
+          ${proyectos.map(p => `<option value="${esc(p.codigo)}">${esc(p.nombre)}</option>`).join('')}
+        </select>` : ''}
       </div>
       <table>
         <thead><tr>
@@ -999,7 +1044,7 @@ function renderFilasClientes(lista) {
         ${etiquetas.length ? `<div style="margin-top:5px;display:flex;gap:4px;flex-wrap:wrap">${etiquetas.map(e=>`<span style="background:${safeColor(e.color)};color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600">${esc(e.nombre)}</span>`).join('')}</div>` : ''}
       </td>
       <td><div>${esc(c.telefono||'—')}</div><div class="td-sub">${esc(c.email||'—')}</div></td>
-      <td>${esc(c.origen||'—')}</td>
+      <td>${esc(c.origen||'—')}${c.proyecto_interes ? `<div class="td-sub">🏢 ${esc(nombreProyecto(c.proyecto_interes))}</div>` : ''}</td>
       <td><span class="chip chip-${safeKey(c.etapa)}">${esc(etapa?.label||c.etapa)}</span></td>
       <td>${c.temperatura ? `<span class="chip chip-temp-${safeKey(c.temperatura)}">${esc(c.temperatura)}</span>` : '—'}</td>
       <td><div>${fmtFecha(c.created_at)}</div></td>
@@ -1019,9 +1064,10 @@ function filtrarClientes() {
   const etapa = document.getElementById('filter-etapa')?.value || '';
   const temp = document.getElementById('filter-temp')?.value || '';
   const origen = document.getElementById('filter-origen')?.value || '';
+  const proyecto = document.getElementById('filter-proyecto')?.value || '';
   const filtrados = state.clientes.filter(c => {
     const texto = `${c.nombre} ${c.apellido||''} ${c.email||''} ${c.telefono||''}`.toLowerCase();
-    return (!q || texto.includes(q)) && (!etapa || c.etapa === etapa) && (!temp || c.temperatura === temp) && (!origen || (origen === '__web' ? esDeWeb(c) : c.origen === origen));
+    return (!q || texto.includes(q)) && (!etapa || c.etapa === etapa) && (!temp || c.temperatura === temp) && (!origen || (origen === '__web' ? esDeWeb(c) : c.origen === origen)) && (!proyecto || proyectosDeCliente(c).includes(proyecto));
   });
   const tbody = document.getElementById('tbody-clientes');
   if (tbody) tbody.innerHTML = renderFilasClientes(filtrados);
@@ -1044,6 +1090,7 @@ function renderEmbudo() {
                 <div class="embudo-card" draggable="true" ondragstart="embudoArrastrar(event,'${esc(c.id)}')" ondragend="embudoFin()" onclick="verCliente('${esc(c.id)}')">
                   <div class="embudo-card-name">${esc(c.nombre)} ${esc(c.apellido)}</div>
                   <div class="embudo-card-meta">${esc(c.origen||'Sin origen')} · ${esc(c.temperatura)}</div>
+                  ${c.proyecto_interes ? `<div class="embudo-card-meta" style="margin-top:2px">🏢 ${esc(nombreProyecto(c.proyecto_interes))}</div>` : ''}
                 </div>
               `).join('') : `<div class="embudo-empty">Sin clientes</div>`}
             </div>
@@ -1163,11 +1210,13 @@ function renderDetalle(clienteId) {
             <div class="detail-field"><div class="detail-label">Origen</div><div class="detail-value">${esc(c.origen||'—')}</div></div>
             <div class="detail-field"><div class="detail-label">Ingreso</div><div class="detail-value">${fmtFecha(c.created_at)}</div></div>
             ${c.ticket_interes ? `<div class="detail-field"><div class="detail-label">Ticket de interés</div><div class="detail-value">${esc(c.ticket_interes)}</div></div>` : ''}
+            ${c.proyecto_interes ? `<div class="detail-field"><div class="detail-label">Proyecto de interés</div><div class="detail-value">${urlProyecto(c.proyecto_interes) ? `<a href="${esc(urlProyecto(c.proyecto_interes))}" target="_blank" rel="noopener">${esc(nombreProyecto(c.proyecto_interes))}</a>` : esc(nombreProyecto(c.proyecto_interes))}</div></div>` : ''}
             ${renderOrigenCliente(c)}
           </div>
           ${c.mensaje ? `<div class="detail-field" style="margin-top:12px"><div class="detail-label">Mensaje de la consulta</div><div class="detail-value" style="white-space:pre-wrap">${esc(c.mensaje)}</div></div>` : ''}
           ${c.notas ? `<div class="detail-field" style="margin-top:12px"><div class="detail-label">Notas</div><div class="detail-value" style="white-space:pre-wrap">${esc(c.notas)}</div></div>` : ''}
         </div>
+        ${renderConsultasWeb(c)}
         ${renderPropsDeCliente(c.id)}
         <div class="detail-card">
           <h3>Historial de contactos</h3>
@@ -1206,6 +1255,33 @@ function renderDetalle(clienteId) {
       </div>
     </div>
   `;
+}
+
+// Historial de consultas que la persona hizo desde las páginas (la más nueva primero)
+function renderConsultasWeb(c) {
+  const lista = consultasDe(c.id);
+  if (!lista.length) return '';
+  return `
+    <div class="detail-card">
+      <h3>Consultas desde las páginas</h3>
+      ${lista.map(q => {
+        const proy = q.proyecto_codigo ? nombreProyecto(q.proyecto_codigo) : '';
+        const url = q.proyecto_codigo ? urlProyecto(q.proyecto_codigo) : '';
+        const pagina = PAGINAS_WEB[q.pagina] || q.origen || 'Página web';
+        const detalle = [
+          proy ? `Proyecto: ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(proy)}</a>` : esc(proy)}` : '',
+          q.ticket_interes ? `Ticket: ${esc(q.ticket_interes)}` : '',
+        ].filter(Boolean).join(' · ');
+        return `
+          <div class="historial-item">
+            <div class="historial-tipo">${esc(pagina)}${q.cliente_nuevo ? '' : ' · volvió a consultar'}</div>
+            ${detalle ? `<div class="historial-desc">${detalle}</div>` : ''}
+            ${q.mensaje ? `<div class="historial-desc" style="white-space:pre-wrap">${esc(q.mensaje)}</div>` : ''}
+            ${!q.cliente_nuevo && !q.proyecto_codigo && q.notas ? `<div class="historial-desc" style="white-space:pre-wrap">${esc(q.notas)}</div>` : ''}
+            <div class="historial-fecha">${fmtFecha(q.created_at)} · ${fmtHora(q.created_at)}</div>
+          </div>`;
+      }).join('')}
+    </div>`;
 }
 
 function verCliente(id) {
@@ -1413,7 +1489,9 @@ function numeroWhatsApp(tel) {
 // El catálogo se genera en el repo de las páginas (herramientas/generar-catalogo.js):
 // nadie carga desarrollos a mano en el CRM.
 const CATALOGO_URL = 'https://inversiones.mujeresinmobiliarias.com/catalogo.json';
-let catalogo = null;
+let catalogo = null;            // solo lo disponible (para enviar)
+let catalogoTodos = [];         // todo, incluso lo vendido (para ponerle nombre a los proyectos de las consultas)
+let catalogoIntentado = false;
 let envSeleccion = new Set();
 
 async function cargarCatalogo() {
@@ -1421,7 +1499,8 @@ async function cargarCatalogo() {
   const res = await fetch(CATALOGO_URL, { cache: 'no-cache' });
   if (!res.ok) throw new Error('No se pudo leer el catálogo de las páginas');
   const data = await res.json();
-  catalogo = (data.productos || []).filter(p => p.disponible !== false);
+  catalogoTodos = data.productos || [];
+  catalogo = catalogoTodos.filter(p => p.disponible !== false);
   return catalogo;
 }
 
@@ -1429,13 +1508,14 @@ async function cargarCatalogo() {
 function perfilCliente(c) {
   const t = (c.ticket_interes || '').toLowerCase();
   const ticket = t.startsWith('bajo') ? 'bajo' : t.startsWith('medio') ? 'medio' : t.startsWith('alto') ? 'alto' : '';
-  const pagina = c.origen === 'Landing' ? 'inversiones' : c.origen === 'Web' ? 'especiales' : '';
+  const pagina = c.origen === 'Landing' ? 'inversiones' : c.origen === 'Web' ? 'especiales' : c.origen === 'Nordeste' ? 'nordeste' : '';
   const texto = `${c.notas || ''} ${c.mensaje || ''}`.toLowerCase();
-  return { ticket, pagina, texto };
+  return { ticket, pagina, texto, proyecto: c.proyecto_interes || '' };
 }
 
 function puntajeProducto(p, perfil) {
   let pts = 0;
+  if (perfil.proyecto && p.codigo === perfil.proyecto) pts += 5;   // el proyecto por el que consultó, primero
   if (perfil.ticket && (p.tickets || []).includes(perfil.ticket)) pts += 2;
   if (perfil.pagina && p.pagina === perfil.pagina) pts += 1;
   if (perfil.texto && p.categoria && perfil.texto.includes(p.categoria.replace(/s$/, ''))) pts += 1;

@@ -147,6 +147,51 @@
   .env-meta { color: var(--gray); font-size: 12px; margin-top: 2px; }
   .env-badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: #E6F4F1; color: var(--teal); margin-left: 6px; vertical-align: middle; }
 
+  /* PRIVACIDAD ACEPTADA */
+  .chip-priv { background: var(--green-soft); color: var(--green); }
+  .priv-mini { color: var(--green); font-weight: 800; font-size: 12px; margin-left: 4px; }
+
+  /* FILTROS POR ETIQUETAS + BARRA DE SELECCIÓN (lista de clientes) */
+  .filtros-etq { padding: 10px 18px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; border-bottom: 1px solid var(--line); }
+  .filtros-rotulo { font-size: 12px; font-weight: 700; color: var(--gray); margin-right: 4px; }
+  .etq-filtro { cursor: pointer; user-select: none; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1.5px solid; background: var(--white); line-height: 1.5; }
+  .etq-filtro small { font-weight: 500; opacity: .75; margin-left: 2px; }
+  .etq-filtro.activa { color: #fff; }
+  .barra-lista { padding: 9px 18px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; border-bottom: 1px solid var(--line); background: var(--paper); font-size: 13px; color: var(--gray); }
+  .barra-lista b { color: var(--ink); }
+  .barra-lista .lnk, .mas-lnk { color: var(--teal); font-weight: 600; cursor: pointer; text-decoration: underline; }
+  .barra-sep { flex: 1; }
+  td.td-sel, th.th-sel { width: 34px; padding-right: 0; text-align: center; }
+
+  /* PREPARAR ENVÍO A VARIOS */
+  .modal.modal-xl { width: 940px; display: flex; flex-direction: column; overflow: hidden; }
+  .modal.modal-xl .modal-header, .modal.modal-xl .modal-footer { flex: none; }
+  .modal.modal-xl .modal-body { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+  .modal.modal-xl .modal-footer { flex-wrap: wrap; align-items: center; }
+  .mas-fila { display: flex; flex-wrap: wrap; gap: 14px 26px; margin-bottom: 14px; align-items: flex-end; }
+  .mas-grupo label { display: block; font-size: 12px; font-weight: 700; color: var(--gray); margin-bottom: 5px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { padding: 7px 14px; border: none; border-right: 1px solid var(--line); background: var(--paper); cursor: pointer; font-size: 13px; font-weight: 600; color: var(--gray); }
+  .seg button:last-child { border-right: none; }
+  .seg button.on { background: var(--teal); color: #fff; }
+  .mas-grupo select { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; font-size: 13px; background: var(--paper); }
+  .mas-aviso { font-size: 12.5px; margin: 6px 0 10px; padding: 8px 12px; border-radius: 8px; background: var(--amber-soft); color: var(--amber); font-weight: 600; }
+  .mas-vista { font-size: 13px; white-space: pre-wrap; background: var(--paper); border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; max-height: 190px; overflow-y: auto; }
+  .mas-vista-tit { font-size: 11px; font-weight: 700; color: var(--gray); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+  .mas-resumen { font-size: 13px; margin-bottom: 8px; color: var(--gray); }
+  .mas-resumen b { color: var(--ink); }
+  .mas-cola { border: 1px solid var(--line); border-radius: 10px; max-height: 270px; overflow-y: auto; }
+  .mas-fila-dest { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .mas-fila-dest:last-child { border-bottom: none; }
+  .mas-fila-dest.excluido { background: var(--paper); color: var(--gray-light); }
+  .mas-fila-dest.hecho { background: var(--green-soft); }
+  .mas-dest-nombre { font-weight: 600; min-width: 0; flex: 1; }
+  .mas-dest-sub { font-size: 11.5px; color: var(--gray); font-weight: 400; }
+  .mas-motivo { font-size: 12px; font-weight: 600; color: var(--terracotta); text-align: right; }
+  .mas-cola.bloqueada button { opacity: .45; pointer-events: none; }
+  .mas-lnk { font-weight: 600; color: var(--teal); cursor: pointer; text-decoration: underline; font-size: 12px; margin-left: 8px; text-transform: none; letter-spacing: 0; }
+  .mas-ayuda { font-size: 12px; color: var(--gray); margin-top: 5px; }
+
   /* DETALLE CLIENTE */
   .detail-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; }
   .detail-card { background: var(--white); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
@@ -491,6 +536,91 @@
   </div>
 </div>
 
+<!-- MODAL PREPARAR ENVÍO A VARIOS (los clientes salen de los filtros de la lista) -->
+<div class="modal-overlay" id="modal-masivo" data-fijo>
+  <div class="modal modal-xl">
+    <div class="modal-header">
+      <div class="modal-title" id="mas-titulo">Preparar envío</div>
+      <button class="modal-close" onclick="closeModal('modal-masivo')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="mas-fila">
+        <div class="mas-grupo">
+          <label>Qué querés enviar</label>
+          <div class="seg" id="mas-tipo">
+            <button type="button" data-v="opciones" onclick="masTipo('opciones')">🏠 Opciones</button>
+            <button type="button" data-v="novedad" onclick="masTipo('novedad')">🔔 Novedad</button>
+            <button type="button" data-v="info" onclick="masTipo('info')">ℹ️ Información</button>
+          </div>
+        </div>
+        <div class="mas-grupo">
+          <label>Por dónde</label>
+          <div class="seg" id="mas-canal">
+            <button type="button" data-v="WhatsApp" onclick="masCanal('WhatsApp')">💬 WhatsApp</button>
+            <button type="button" data-v="Email" onclick="masCanal('Email')">✉️ Email</button>
+          </div>
+        </div>
+        <div class="mas-grupo">
+          <label for="mas-marca">Marca</label>
+          <select id="mas-marca" onchange="masActualizar()">
+            <option value="">Elegí la marca…</option>
+            <option value="mi">Mujeres Inmobiliarias</option>
+            <option value="sk">Skoropad Propiedades</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="mas-bloque-opciones" style="display:none">
+        <div class="env-filtros">
+          <input id="mas-q" placeholder="🔍 Buscar propiedad por nombre o zona..." oninput="renderListaMasiva()">
+          <select id="mas-pagina" onchange="renderListaMasiva()">
+            <option value="">Todas las páginas</option>
+            <option value="inversiones">Inversiones (pozo)</option>
+            <option value="especiales">Especiales</option>
+            <option value="nordeste">Nordeste</option>
+          </select>
+          <select id="mas-ticket" onchange="renderListaMasiva()">
+            <option value="">Todo ticket</option>
+            <option value="bajo">Bajo · hasta USD 200k</option>
+            <option value="medio">Medio · USD 200k a 500k</option>
+            <option value="alto">Alto · más de USD 500k</option>
+          </select>
+        </div>
+        <div class="env-lista" id="mas-lista" style="max-height:200px;margin-bottom:6px"><div class="empty-state" style="padding:24px"><p>Cargando catálogo...</p></div></div>
+        <div class="mas-resumen" id="mas-prod-cuenta" style="margin-bottom:14px"></div>
+      </div>
+
+      <div class="form-row" id="mas-fila-asunto" style="display:none">
+        <label for="mas-asunto">Asunto</label>
+        <input id="mas-asunto" oninput="masActualizar()">
+      </div>
+      <div class="form-row">
+        <label for="mas-mensaje">Mensaje <a class="mas-lnk" onclick="masRestaurar()" title="Vuelve al texto de ejemplo de este tipo de mensaje">↺ Texto sugerido</a></label>
+        <textarea id="mas-mensaje" style="min-height:130px" oninput="masActualizar()"></textarea>
+        <div class="mas-ayuda">{nombre} se completa con el nombre de cada cliente y {marca} con la marca elegida<span id="mas-ayuda-prop">; {propiedades} con las que elijas arriba</span>.</div>
+      </div>
+      <div class="mas-aviso" id="mas-aviso" style="display:none"></div>
+      <div class="mas-vista-tit">Así le llega a <span id="mas-vista-para"></span></div>
+      <div class="mas-vista" id="mas-vista"></div>
+
+      <div class="mas-resumen" id="mas-resumen"></div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:10px;cursor:pointer">
+        <input type="checkbox" id="mas-solo-priv" onchange="masActualizar()"> <span id="mas-solo-priv-txt">Enviar solo a quienes aceptaron la política de privacidad</span>
+      </label>
+      <div class="mas-cola" id="mas-cola"></div>
+    </div>
+    <div class="modal-footer" style="flex-wrap:wrap">
+      <span id="mas-progreso" style="margin-right:auto;font-size:13px;color:var(--gray);align-self:center"></span>
+      <button class="btn btn-secondary" id="mas-btn-copiar-mails" style="display:none" onclick="masCopiarMails()">📋 Copiar mails</button>
+      <button class="btn btn-secondary" id="mas-btn-copiar-mensaje" onclick="masCopiarMensaje()">📋 Copiar mensaje</button>
+      <button class="btn" id="mas-btn-cco" style="display:none;background:#4A90D9;color:#fff" onclick="masAbrirCCO()">✉️ Mail a todos (CCO)</button>
+      <button class="btn" id="mas-btn-sig" style="background:#25D366;color:#fff" onclick="masAbrirSiguiente()">💬 Abrir el siguiente</button>
+      <button class="btn btn-primary" id="mas-btn-registrar" style="display:none" onclick="masRegistrarTodos()" title="Anota en el historial de cada cliente que el mensaje ya se envió">📝 Ya lo envié: anotarlo</button>
+      <button class="btn btn-secondary" onclick="closeModal('modal-masivo')">Cerrar</button>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL ETIQUETA NUEVA -->
 <div class="modal-overlay" id="modal-etiqueta">
   <div class="modal" style="width:380px">
@@ -819,6 +949,16 @@ const api = async (path, method = 'GET', body = null, extra = {}) => {
   return res.json().catch(() => null);
 };
 
+// La base devuelve como máximo 1000 filas por pedido: se piden de a tandas (con un orden fijo) hasta traer todo
+const apiTodo = async (path) => {
+  const todo = [];
+  for (let desde = 0; ; desde += 1000) {
+    const lote = await api(`${path}${path.includes('?') ? '&' : '?'}limit=1000&offset=${desde}`) || [];
+    todo.push(...lote);
+    if (lote.length < 1000) return todo;
+  }
+};
+
 let state = { clientes: [], etiquetas: [], clienteEtiquetas: [], historial: [], emprendimientos: [], unidades: [], clienteUnidades: [], consultasWeb: [], consultasPorCliente: new Map(), seccion: 'dashboard', clienteDetalle: null, unidadDetalle: null, empDetalle: null, propTab: 'unidades' };
 
 const ETAPAS = [
@@ -849,27 +989,28 @@ const openModal = id => document.getElementById(id).classList.add('open');
 const closeModal = id => document.getElementById(id).classList.remove('open');
 
 document.querySelectorAll('.modal-overlay').forEach(m => {
-  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+  m.addEventListener('click', e => { if (e.target === m && !m.hasAttribute('data-fijo')) m.classList.remove('open'); });
 });
 
 async function loadAll() {
   try {
     const [clientes, etiquetas, ce, hist] = await Promise.all([
-      api('clientes?order=created_at.desc'),
+      apiTodo('clientes?order=created_at.desc,id.asc'),
       api('etiquetas?order=nombre.asc'),
-      api('cliente_etiquetas?select=*'),
-      api('historial?order=created_at.desc'),
+      apiTodo('cliente_etiquetas?select=*&order=cliente_id.asc,etiqueta_id.asc'),
+      apiTodo('historial?order=created_at.desc,id.asc'),
     ]);
     state.clientes = clientes || [];
     state.etiquetas = etiquetas || [];
     state.clienteEtiquetas = ce || [];
     state.historial = hist || [];
+    indexarRelaciones();
     // Propiedades: si alguna tabla no responde, el resto del CRM sigue funcionando
     const [emps, unis, cus, cons] = await Promise.all([
       api('emprendimientos?order=nombre.asc').catch(() => []),
       api('unidades?select=*').catch(() => []),
       api('cliente_unidades?select=*').catch(() => []),
-      api('consultas_web?select=*&order=created_at.desc').catch(() => []),
+      apiTodo('consultas_web?select=*&order=created_at.desc,id.asc').catch(() => []),
     ]);
     state.emprendimientos = emps || [];
     state.unidades = unis || [];
@@ -909,10 +1050,9 @@ function showSection(sec) {
 }
 
 function verConsultasWeb() {
+  state.filtros = { ...filtrosVacios(), origen: '__web', etapa: 'nuevo' };
+  state.seleccion = new Set();
   showSection('clientes');
-  document.getElementById('filter-origen').value = '__web';
-  document.getElementById('filter-etapa').value = 'nuevo';
-  filtrarClientes();
 }
 
 function render() {
@@ -921,7 +1061,7 @@ function render() {
   if (state.unidadDetalle) { c.innerHTML = renderUnidadDetalle(state.unidadDetalle); return; }
   if (state.empDetalle) { c.innerHTML = renderEmpDetalle(state.empDetalle); return; }
   if (state.seccion === 'dashboard') c.innerHTML = renderDashboard();
-  else if (state.seccion === 'clientes') c.innerHTML = renderClientes();
+  else if (state.seccion === 'clientes') { c.innerHTML = renderClientes(); actualizarSelTodos(); }
   else if (state.seccion === 'embudo') c.innerHTML = renderEmbudo();
   else if (state.seccion === 'etiquetas') c.innerHTML = renderEtiquetas();
   else if (state.seccion === 'propiedades') c.innerHTML = renderPropiedades();
@@ -994,54 +1134,168 @@ function proyectosUsados() {
     .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
 
+// --- Lista de clientes: filtros por etiquetas y por los datos que ya tenemos, y selección para preparar envíos ---
+const filtrosVacios = () => ({ q: '', etapa: '', temp: '', origen: '', proyecto: '', ticket: '', privacidad: '', etiquetas: [], modo: 'todas' });
+state.filtros = filtrosVacios();
+state.seleccion = new Set();            // clientes tildados en la lista (siempre son de los que se ven)
+state.etiquetasPorCliente = new Map();  // cliente_id -> Set de etiqueta_id
+state.conteoEtiquetas = new Map();      // etiqueta_id -> cantidad de clientes
+state.ultimoContacto = new Map();       // cliente_id -> fila más nueva de su historial
+
+// Quienes consultaron desde una página aceptaron la política de privacidad al enviar el formulario.
+const aceptoPrivacidad = c => !!c.privacidad_aceptada_at;
+const txtPrivacidad = c => `Aceptó la política de privacidad el ${fmtFecha(c.privacidad_aceptada_at)}`;
+
+function indexarRelaciones() {
+  state.etiquetasPorCliente = new Map();
+  state.conteoEtiquetas = new Map();
+  for (const ce of state.clienteEtiquetas) {
+    if (!state.etiquetasPorCliente.has(ce.cliente_id)) state.etiquetasPorCliente.set(ce.cliente_id, new Set());
+    state.etiquetasPorCliente.get(ce.cliente_id).add(ce.etiqueta_id);
+    state.conteoEtiquetas.set(ce.etiqueta_id, (state.conteoEtiquetas.get(ce.etiqueta_id) || 0) + 1);
+  }
+  state.ultimoContacto = new Map();
+  for (const h of state.historial) {    // viene de la más nueva a la más vieja: la primera de cada cliente es la última
+    if (!state.ultimoContacto.has(h.cliente_id)) state.ultimoContacto.set(h.cliente_id, h);
+  }
+  // Si se borró una etiqueta o un cliente, sale de los filtros y de la selección
+  const idsEtiquetas = new Set(state.etiquetas.map(e => e.id));
+  state.filtros.etiquetas = state.filtros.etiquetas.filter(id => idsEtiquetas.has(id));
+  const idsClientes = new Set(state.clientes.map(c => c.id));
+  for (const id of [...state.seleccion]) if (!idsClientes.has(id)) state.seleccion.delete(id);
+}
+
+const etiquetasDeCliente = id => { const mias = state.etiquetasPorCliente.get(id); return mias ? state.etiquetas.filter(e => mias.has(e.id)) : []; };
+
+const ORDEN_TICKET = ['bajo', 'medio', 'alto'];
+function ticketsUsados() {
+  const rango = t => { const i = ORDEN_TICKET.indexOf(String(t).toLowerCase().split(/[\s—–-]/)[0]); return i < 0 ? 99 : i; };
+  return [...new Set(state.clientes.map(c => c.ticket_interes).filter(Boolean))].sort((a, b) => rango(a) - rango(b) || a.localeCompare(b, 'es'));
+}
+
+function filtrosActivos() {
+  const f = state.filtros;
+  return !!(f.q || f.etapa || f.temp || f.origen || f.proyecto || f.ticket || f.privacidad || f.etiquetas.length);
+}
+
+function clientesFiltrados() {
+  const f = state.filtros;
+  const q = f.q.trim().toLowerCase();
+  return state.clientes.filter(c => {
+    if (q && !`${c.nombre} ${c.apellido || ''} ${c.email || ''} ${c.telefono || ''}`.toLowerCase().includes(q)) return false;
+    if (f.etapa && c.etapa !== f.etapa) return false;
+    if (f.temp && c.temperatura !== f.temp) return false;
+    if (f.origen && !(f.origen === '__web' ? esDeWeb(c) : c.origen === f.origen)) return false;
+    if (f.proyecto && !proyectosDeCliente(c).includes(f.proyecto)) return false;
+    if (f.ticket && (c.ticket_interes || '') !== f.ticket) return false;
+    if (f.privacidad === 'si' && !aceptoPrivacidad(c)) return false;
+    if (f.privacidad === 'no' && aceptoPrivacidad(c)) return false;
+    if (f.etiquetas.length) {
+      const mias = state.etiquetasPorCliente.get(c.id) || new Set();
+      const cumple = f.modo === 'alguna' ? f.etiquetas.some(id => mias.has(id)) : f.etiquetas.every(id => mias.has(id));
+      if (!cumple) return false;
+    }
+    return true;
+  });
+}
+
 function renderClientes() {
+  const f = state.filtros;
   const proyectos = proyectosUsados();
+  const tickets = ticketsUsados();
+  const lista = clientesFiltrados();
+  const sel = (valor, actual) => valor === actual ? ' selected' : '';
   return `
     <div class="table-wrap">
       <div class="table-toolbar">
-        <input class="search-input" id="search-clientes" placeholder="🔍 Buscar por nombre, email, teléfono..." oninput="filtrarClientes()">
+        <input class="search-input" id="search-clientes" placeholder="🔍 Buscar por nombre, email, teléfono..." value="${esc(f.q)}" oninput="filtrarClientes()">
         <select class="filter-select" id="filter-etapa" onchange="filtrarClientes()">
           <option value="">Todas las etapas</option>
-          ${ETAPAS.map(e => `<option value="${e.key}">${e.label}</option>`).join('')}
+          ${ETAPAS.map(e => `<option value="${e.key}"${sel(e.key, f.etapa)}>${e.label}</option>`).join('')}
         </select>
         <select class="filter-select" id="filter-temp" onchange="filtrarClientes()">
           <option value="">Toda temperatura</option>
-          <option value="caliente">🔥 Caliente</option>
-          <option value="tibio">🌡️ Tibio</option>
-          <option value="frio">❄️ Frío</option>
+          <option value="caliente"${sel('caliente', f.temp)}>🔥 Caliente</option>
+          <option value="tibio"${sel('tibio', f.temp)}>🌡️ Tibio</option>
+          <option value="frio"${sel('frio', f.temp)}>❄️ Frío</option>
         </select>
         <select class="filter-select" id="filter-origen" onchange="filtrarClientes()">
           <option value="">Todo origen</option>
-          <option value="__web">🌐 Consultas de las páginas</option>
-          ${origenesUsados().map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}
+          <option value="__web"${sel('__web', f.origen)}>🌐 Consultas de las páginas</option>
+          ${origenesUsados().map(o => `<option value="${esc(o)}"${sel(o, f.origen)}>${esc(o)}</option>`).join('')}
         </select>
         ${proyectos.length ? `<select class="filter-select" id="filter-proyecto" onchange="filtrarClientes()">
           <option value="">Todo proyecto</option>
-          ${proyectos.map(p => `<option value="${esc(p.codigo)}">${esc(p.nombre)}</option>`).join('')}
+          ${proyectos.map(p => `<option value="${esc(p.codigo)}"${sel(p.codigo, f.proyecto)}>${esc(p.nombre)}</option>`).join('')}
         </select>` : ''}
+        ${tickets.length ? `<select class="filter-select" id="filter-ticket" onchange="filtrarClientes()">
+          <option value="">Todo ticket</option>
+          ${tickets.map(t => `<option value="${esc(t)}"${sel(t, f.ticket)}>${esc(t)}</option>`).join('')}
+        </select>` : ''}
+        <select class="filter-select" id="filter-privacidad" onchange="filtrarClientes()">
+          <option value="">Privacidad: todos</option>
+          <option value="si"${sel('si', f.privacidad)}>✔ Aceptaron la política</option>
+          <option value="no"${sel('no', f.privacidad)}>Sin aceptación registrada</option>
+        </select>
       </div>
+      <div class="filtros-etq" id="cli-etiquetas">${renderFiltroEtiquetas()}</div>
+      <div class="barra-lista" id="cli-barra">${renderBarraLista(lista)}</div>
       <table>
         <thead><tr>
+          <th class="th-sel"><input type="checkbox" id="sel-todos" title="Tildar o destildar todos los de la lista" onchange="seleccionarTodos(this.checked)"></th>
           <th>Cliente</th><th>Contacto</th><th>Origen</th><th>Etapa</th><th>Temperatura</th><th>Ingreso</th><th>Acciones</th>
         </tr></thead>
         <tbody id="tbody-clientes">
-          ${renderFilasClientes(state.clientes)}
+          ${renderFilasClientes(lista)}
         </tbody>
       </table>
     </div>
   `;
 }
 
+// Una etiqueta por botón: se tocan para filtrar (se pueden combinar)
+function renderFiltroEtiquetas() {
+  if (!state.etiquetas.length) return '';
+  const f = state.filtros;
+  return `<span class="filtros-rotulo">🏷️ Etiquetas</span>` +
+    state.etiquetas.map(e => {
+      const on = f.etiquetas.includes(e.id);
+      const col = safeColor(e.color);
+      return `<span class="etq-filtro${on ? ' activa' : ''}" data-etq="${esc(e.id)}" style="border-color:${col};${on ? `background:${col}` : `color:${col}`}" onclick="toggleFiltroEtiqueta('${esc(e.id)}')" title="${on ? 'Quitar este filtro' : 'Mostrar solo a quienes tienen esta etiqueta'}">${esc(e.nombre)} <small>${state.conteoEtiquetas.get(e.id) || 0}</small></span>`;
+    }).join('') +
+    (f.etiquetas.length > 1 ? `<select class="filter-select" id="filter-modo" onchange="cambiarModoEtiquetas(this.value)">
+      <option value="todas"${f.modo === 'todas' ? ' selected' : ''}>Tienen todas las elegidas</option>
+      <option value="alguna"${f.modo === 'alguna' ? ' selected' : ''}>Tienen alguna de las elegidas</option>
+    </select>` : '');
+}
+
+// Cuántos se ven, cuántos están tildados y el botón para preparar el envío
+function renderBarraLista(lista) {
+  const n = lista.length, total = state.clientes.length;
+  const sel = lista.filter(c => state.seleccion.has(c.id)).length;
+  return `
+    <span><b>${n}</b> de ${total} cliente${total === 1 ? '' : 's'}</span>
+    ${filtrosActivos() ? `<a class="lnk" onclick="limpiarFiltros()">✕ Quitar filtros</a>` : ''}
+    <span class="barra-sep"></span>
+    ${sel ? `<span><b>${sel}</b> seleccionado${sel === 1 ? '' : 's'}</span> <a class="lnk" onclick="seleccionarTodos(false)">Quitar selección</a>` : ''}
+    ${n && sel < n ? `<a class="lnk" onclick="seleccionarTodos(true)">Seleccionar los ${n}</a>` : ''}
+    <button class="btn btn-primary btn-sm" id="btn-preparar-envio" onclick="abrirEnvioMasivo()" ${sel ? '' : 'disabled'} title="${sel ? 'Preparar un mensaje para los seleccionados' : 'Primero tildá clientes de la lista'}">📨 Preparar envío${sel ? ' · ' + sel : ''}</button>
+  `;
+}
+
 function renderFilasClientes(lista) {
-  if (!lista.length) return `<tr><td colspan="7"><div class="empty-state" style="padding:40px"><div class="empty-icon">👥</div><p>No hay clientes que coincidan con el filtro.</p></div></td></tr>`;
+  if (!lista.length) return `<tr><td colspan="8"><div class="empty-state" style="padding:40px"><div class="empty-icon">👥</div><p>No hay clientes que coincidan con el filtro.</p></div></td></tr>`;
   return lista.map(c => {
     const etapa = ETAPAS.find(e => e.key === c.etapa);
-    const etiquetas = state.clienteEtiquetas.filter(ce => ce.cliente_id === c.id).map(ce => state.etiquetas.find(e => e.id === ce.etiqueta_id)).filter(Boolean);
+    const etiquetas = etiquetasDeCliente(c.id);
+    const marcas = (aceptoPrivacidad(c) ? `<span class="chip chip-priv" style="font-size:10px;padding:2px 8px" title="${esc(txtPrivacidad(c))}">✔ Privacidad</span>` : '')
+      + etiquetas.map(e => `<span style="background:${safeColor(e.color)};color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600">${esc(e.nombre)}</span>`).join('');
     return `
     <tr>
+      <td class="td-sel"><input type="checkbox" data-sel="${esc(c.id)}" ${state.seleccion.has(c.id) ? 'checked' : ''} onchange="toggleSeleccion('${esc(c.id)}', this.checked)" title="Tildar para preparar un envío"></td>
       <td class="td-name" style="cursor:pointer" onclick="verCliente('${esc(c.id)}')">
         ${esc(c.nombre)} ${esc(c.apellido)}
-        ${etiquetas.length ? `<div style="margin-top:5px;display:flex;gap:4px;flex-wrap:wrap">${etiquetas.map(e=>`<span style="background:${safeColor(e.color)};color:#fff;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600">${esc(e.nombre)}</span>`).join('')}</div>` : ''}
+        ${marcas ? `<div style="margin-top:5px;display:flex;gap:4px;flex-wrap:wrap">${marcas}</div>` : ''}
       </td>
       <td><div>${esc(c.telefono||'—')}</div><div class="td-sub">${esc(c.email||'—')}</div></td>
       <td>${esc(c.origen||'—')}${c.proyecto_interes ? `<div class="td-sub">🏢 ${esc(nombreProyecto(c.proyecto_interes))}</div>` : ''}</td>
@@ -1059,18 +1313,68 @@ function renderFilasClientes(lista) {
   }).join('');
 }
 
+// Lee los selectores de arriba de la lista y vuelve a dibujar lo que cambia
 function filtrarClientes() {
-  const q = document.getElementById('search-clientes')?.value.toLowerCase() || '';
-  const etapa = document.getElementById('filter-etapa')?.value || '';
-  const temp = document.getElementById('filter-temp')?.value || '';
-  const origen = document.getElementById('filter-origen')?.value || '';
-  const proyecto = document.getElementById('filter-proyecto')?.value || '';
-  const filtrados = state.clientes.filter(c => {
-    const texto = `${c.nombre} ${c.apellido||''} ${c.email||''} ${c.telefono||''}`.toLowerCase();
-    return (!q || texto.includes(q)) && (!etapa || c.etapa === etapa) && (!temp || c.temperatura === temp) && (!origen || (origen === '__web' ? esDeWeb(c) : c.origen === origen)) && (!proyecto || proyectosDeCliente(c).includes(proyecto));
-  });
+  const f = state.filtros;
+  f.q = document.getElementById('search-clientes')?.value || '';
+  f.etapa = document.getElementById('filter-etapa')?.value || '';
+  f.temp = document.getElementById('filter-temp')?.value || '';
+  f.origen = document.getElementById('filter-origen')?.value || '';
+  f.proyecto = document.getElementById('filter-proyecto')?.value || '';
+  f.ticket = document.getElementById('filter-ticket')?.value || '';
+  f.privacidad = document.getElementById('filter-privacidad')?.value || '';
+  actualizarListaClientes();
+}
+
+function actualizarListaClientes() {
+  const lista = clientesFiltrados();
+  const visibles = new Set(lista.map(c => c.id));
+  for (const id of [...state.seleccion]) if (!visibles.has(id)) state.seleccion.delete(id);   // no queda nadie tildado que no se vea
   const tbody = document.getElementById('tbody-clientes');
-  if (tbody) tbody.innerHTML = renderFilasClientes(filtrados);
+  if (tbody) tbody.innerHTML = renderFilasClientes(lista);
+  const barra = document.getElementById('cli-barra');
+  if (barra) barra.innerHTML = renderBarraLista(lista);
+  const etq = document.getElementById('cli-etiquetas');
+  if (etq) etq.innerHTML = renderFiltroEtiquetas();
+  actualizarSelTodos(lista);
+}
+
+function actualizarSelTodos(lista) {
+  const el = document.getElementById('sel-todos');
+  if (!el) return;
+  lista = lista || clientesFiltrados();
+  const n = lista.filter(c => state.seleccion.has(c.id)).length;
+  el.checked = n > 0 && n === lista.length;
+  el.indeterminate = n > 0 && n < lista.length;
+}
+
+function toggleFiltroEtiqueta(id) {
+  const f = state.filtros;
+  f.etiquetas = f.etiquetas.includes(id) ? f.etiquetas.filter(x => x !== id) : [...f.etiquetas, id];
+  actualizarListaClientes();
+}
+
+function cambiarModoEtiquetas(v) {
+  state.filtros.modo = v === 'alguna' ? 'alguna' : 'todas';
+  actualizarListaClientes();
+}
+
+function limpiarFiltros() {
+  state.filtros = filtrosVacios();
+  render();
+}
+
+function toggleSeleccion(id, on) {
+  if (on) state.seleccion.add(id); else state.seleccion.delete(id);
+  const lista = clientesFiltrados();
+  const barra = document.getElementById('cli-barra');
+  if (barra) barra.innerHTML = renderBarraLista(lista);
+  actualizarSelTodos(lista);
+}
+
+function seleccionarTodos(on) {
+  for (const c of clientesFiltrados()) { if (on) state.seleccion.add(c.id); else state.seleccion.delete(c.id); }
+  actualizarListaClientes();
 }
 
 function renderEmbudo() {
@@ -1088,7 +1392,7 @@ function renderEmbudo() {
             <div class="embudo-body">
               ${clientes.length ? clientes.map(c => `
                 <div class="embudo-card" draggable="true" ondragstart="embudoArrastrar(event,'${esc(c.id)}')" ondragend="embudoFin()" onclick="verCliente('${esc(c.id)}')">
-                  <div class="embudo-card-name">${esc(c.nombre)} ${esc(c.apellido)}</div>
+                  <div class="embudo-card-name">${esc(c.nombre)} ${esc(c.apellido)}${aceptoPrivacidad(c) ? `<span class="priv-mini" title="${esc(txtPrivacidad(c))}">✔</span>` : ''}</div>
                   <div class="embudo-card-meta">${esc(c.origen||'Sin origen')} · ${esc(c.temperatura)}</div>
                   ${c.proyecto_interes ? `<div class="embudo-card-meta" style="margin-top:2px">🏢 ${esc(nombreProyecto(c.proyecto_interes))}</div>` : ''}
                 </div>
@@ -1191,6 +1495,7 @@ function renderDetalle(clienteId) {
       <div style="font-size:18px;font-weight:700">${esc(c.nombre)} ${esc(c.apellido)}</div>
       <span class="chip chip-${safeKey(c.etapa)}">${esc(etapa?.label||c.etapa)}</span>
       ${c.temperatura ? `<span class="chip chip-temp-${safeKey(c.temperatura)}">${esc(c.temperatura)}</span>` : ''}
+      ${aceptoPrivacidad(c) ? `<span class="chip chip-priv" title="${esc(txtPrivacidad(c))}">✔ Privacidad</span>` : ''}
       <div style="margin-left:auto;display:flex;gap:8px">
         <button class="btn btn-secondary btn-sm" onclick="editarCliente('${esc(c.id)}')">✏️ Editar</button>
         <button class="btn btn-danger btn-sm" onclick="eliminarCliente('${esc(c.id)}')">🗑 Eliminar</button>
@@ -1209,6 +1514,7 @@ function renderDetalle(clienteId) {
             <div class="detail-field"><div class="detail-label">Email</div><div class="detail-value">${esc(c.email||'—')}</div></div>
             <div class="detail-field"><div class="detail-label">Origen</div><div class="detail-value">${esc(c.origen||'—')}</div></div>
             <div class="detail-field"><div class="detail-label">Ingreso</div><div class="detail-value">${fmtFecha(c.created_at)}</div></div>
+            <div class="detail-field"><div class="detail-label">Política de privacidad</div><div class="detail-value">${aceptoPrivacidad(c) ? `<span style="color:var(--green);font-weight:600">✔ Aceptada el ${fmtFecha(c.privacidad_aceptada_at)}</span>` : '<span style="color:var(--gray-light)">Sin registro de aceptación</span>'}</div></div>
             ${c.ticket_interes ? `<div class="detail-field"><div class="detail-label">Ticket de interés</div><div class="detail-value">${esc(c.ticket_interes)}</div></div>` : ''}
             ${c.proyecto_interes ? `<div class="detail-field"><div class="detail-label">Proyecto de interés</div><div class="detail-value">${urlProyecto(c.proyecto_interes) ? `<a href="${esc(urlProyecto(c.proyecto_interes))}" target="_blank" rel="noopener">${esc(nombreProyecto(c.proyecto_interes))}</a>` : esc(nombreProyecto(c.proyecto_interes))}</div></div>` : ''}
             ${renderOrigenCliente(c)}
@@ -1479,7 +1785,8 @@ function numeroWhatsApp(tel) {
   let n = String(tel || '').replace(/\D/g, '');
   if (!n) return '';
   if (n.startsWith('00')) return n.slice(2);
-  if (n.startsWith('54')) return n;
+  // Celular cargado como 54 + área + número (sin el 9): WhatsApp lo pide como 549... (igual que normalizar_tel en la base)
+  if (n.startsWith('54')) return n.length === 12 && n[2] !== '9' ? '549' + n.slice(2) : n;
   if (n.startsWith('0')) n = n.slice(1);
   if (n.length === 12 && n.slice(2, 4) === '15') n = n.slice(0, 2) + n.slice(4);
   return n.length === 10 ? '549' + n : n;
@@ -1614,6 +1921,374 @@ function abrirMail(id) {
   const asunto = encodeURIComponent('Mujeres Inmobiliarias - Información de propiedades');
   const cuerpo = encodeURIComponent(`Hola ${c.nombre || ''},\r\n\r\nTe contactamos desde Mujeres Inmobiliarias.`);
   window.open(`mailto:${encodeURIComponent(c.email)}?subject=${asunto}&body=${cuerpo}`, '_blank');
+}
+
+
+
+// ===================== PREPARAR ENVÍO A VARIOS =====================
+// Los clientes salen de los tildados en la lista de Clientes (ya filtrados por etiquetas, etapa, ticket, privacidad, etc.).
+// WhatsApp: un botón por persona, cada chat se abre con el mensaje ya escrito. Email: un mail a todos con copia oculta, o uno por persona.
+// Nada se envía solo: cada mensaje se abre en WhatsApp o en el programa de correo y lo manda Dora.
+const MARCAS_ENVIO = {
+  mi: { nombre: 'Mujeres Inmobiliarias', firma: 'Saludos,\nDora Galarza\nMujeres Inmobiliarias\nWhatsApp 11 6189 6374' },
+  sk: { nombre: 'Skoropad Propiedades', firma: 'Saludos,\nSkoropad Propiedades\nWhatsApp 11 3171 8114' },
+};
+const TIPOS_ENVIO = { opciones: 'Opciones', novedad: 'Novedad', info: 'Información' };
+const CIERRE_BAJA = 'Si preferís no recibir más novedades, avisame y dejo de enviártelas.';
+const PLANTILLAS_ENVIO = {
+  opciones: {
+    asunto: 'Opciones de propiedades para vos',
+    mensaje: `Hola {nombre}, ¿cómo estás? Te escribo de {marca} para compartirte algunas opciones que pueden encajar con lo que estás buscando:\n\n{propiedades}\n\n¿Querés que te cuente más de alguna?\n\n${CIERRE_BAJA}`,
+  },
+  novedad: {
+    asunto: 'Una novedad de {marca}',
+    mensaje: `Hola {nombre}, ¿cómo estás? Te escribo de {marca} para contarte una novedad:\n\n[escribí acá la novedad]\n\nSi te interesa, escribime y te paso los detalles.\n\n${CIERRE_BAJA}`,
+  },
+  info: {
+    asunto: 'Información para vos',
+    mensaje: `Hola {nombre}, ¿cómo estás? Te escribo de {marca} para compartirte información que puede servirte:\n\n[escribí acá la información]\n\nSi tenés alguna duda, escribime y lo vemos.\n\n${CIERRE_BAJA}`,
+  },
+};
+// Estado del cuadro. La marca, el tipo, el canal y los textos quedan mientras la página siga abierta.
+const MAS = { tipo: 'opciones', canal: 'WhatsApp', marca: '', borradores: {}, productos: new Set(), hechos: new Set(), ids: [], interesados: new Map() };
+
+const nombreCompleto = c => `${c?.nombre || ''} ${c?.apellido || ''}`.trim();
+// Primer nombre para el saludo; si está todo en mayúsculas o todo en minúsculas se acomoda
+function primerNombre(c) {
+  const w = String(c?.nombre || '').trim().split(/\s+/)[0] || '';
+  return w && (w === w.toUpperCase() || w === w.toLowerCase()) ? w.charAt(0).toUpperCase() + w.slice(1).toLowerCase() : w;
+}
+const emailValido = e => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(e || '').trim());
+// num: lo que devuelve numeroWhatsApp. Un celular argentino es 549 + área + número (10 dígitos en total después del 549).
+function telefonoValido(num) {
+  if (!/^\d{11,15}$/.test(num)) return false;
+  if (num.startsWith('549')) return /^549(11|[23]\d)\d{8}$/.test(num);
+  if (num.startsWith('54')) return false;      // argentino que no quedó como celular: no se sabe a qué número escribirle
+  return true;                                  // de otro país
+}
+const etiquetaNoContactar = () => state.etiquetas.find(e => /^no\s+contactar$/i.test(String(e.nombre).trim()));
+
+function masProductosElegidos() { return (catalogo || []).filter(p => MAS.productos.has(p.codigo)); }
+function masBloquePropiedades() {
+  const el = masProductosElegidos();
+  if (!el.length) return '[elegí las propiedades en la lista]';
+  return el.map(p => `• ${p.nombre}${p.zona ? ` (${p.zona})` : ''}${p.precio ? ` · ${p.precio}` : ''}${/^https:\/\//.test(p.url || '') ? `\n${linkConMarca(p.url)}` : ''}`).join('\n\n');
+}
+// {nombre} y {marca}. sinNombre: saludo general, para el mail a todos con copia oculta.
+function masRellenar(plantilla, c, { sinNombre = false } = {}) {
+  const marca = MARCAS_ENVIO[MAS.marca]?.nombre || '[elegí la marca]';
+  const nombre = sinNombre ? '' : primerNombre(c);
+  let t = String(plantilla);
+  t = nombre ? t.replace(/\{nombre\}/g, () => nombre) : t.replace(/ \{nombre\}/g, '').replace(/\{nombre\}/g, '');
+  return t.replace(/\{marca\}/g, () => marca);
+}
+function masMensaje(c, opts = {}) {
+  let t = MAS.borradores[MAS.tipo].mensaje;
+  if (MAS.tipo === 'opciones') {
+    const bloque = masBloquePropiedades();
+    t = /\{propiedades\}/.test(t) ? t.replace(/\{propiedades\}/g, () => bloque) : `${t.trimEnd()}\n\n${bloque}`;   // si borró la marca, van al final
+  } else t = t.replace(/\{propiedades\}/g, '');
+  t = masRellenar(t, c, opts).trim();
+  if (MAS.canal === 'Email' && MARCAS_ENVIO[MAS.marca]) t += `\n\n${MARCAS_ENVIO[MAS.marca].firma}`;
+  return t;
+}
+const masAsunto = (c, opts = {}) => masRellenar(MAS.borradores[MAS.tipo].asunto, c, opts).trim();
+
+// A quiénes se puede escribir por el canal elegido y por qué quedan afuera los demás
+function masDestinatarios() {
+  const soloPriv = document.getElementById('mas-solo-priv')?.checked;
+  const noCont = etiquetaNoContactar();
+  const porId = new Map(state.clientes.map(c => [c.id, c]));
+  return MAS.ids.map(id => porId.get(id)).filter(Boolean).map(c => {
+    const num = numeroWhatsApp(c.telefono);
+    const email = String(c.email || '').trim();
+    let motivo = '';
+    if (noCont && (state.etiquetasPorCliente.get(c.id) || new Set()).has(noCont.id)) motivo = 'Tiene la etiqueta «No contactar»';
+    else if (MAS.canal === 'WhatsApp') {
+      if (!num) motivo = 'Sin teléfono';
+      else if (!telefonoValido(num)) motivo = 'Teléfono dudoso';
+    } else if (!email) motivo = 'Sin email';
+    else if (!emailValido(email)) motivo = 'Email dudoso';
+    if (!motivo && soloPriv && !aceptoPrivacidad(c)) motivo = 'Sin aceptación de privacidad';
+    return { c, num, email, motivo };
+  });
+}
+
+// Lo que falta resolver antes de poder enviar
+function masProblemas(dest) {
+  const b = MAS.borradores[MAS.tipo];
+  const corchetes = /\[[^\]\n]{2,}\]/;
+  const p = [];
+  if (!MAS.marca) p.push('Elegí con qué marca firmás.');
+  if (!b.mensaje.trim()) p.push('Escribí el mensaje.');
+  if (corchetes.test(b.mensaje) || (MAS.canal === 'Email' && corchetes.test(b.asunto))) p.push('Todavía hay un texto entre corchetes [ ]: completalo o borralo antes de enviar.');
+  if (MAS.tipo === 'opciones' && !MAS.productos.size) p.push('Elegí al menos una propiedad para enviar.');
+  if (MAS.canal === 'Email' && !b.asunto.trim()) p.push('Escribí el asunto del mail.');
+  if (!dest.some(d => !d.motivo)) p.push(`Ninguno de los seleccionados se puede contactar por ${MAS.canal === 'Email' ? 'email' : 'WhatsApp'}.`);
+  return p;
+}
+
+function masPintarControles() {
+  document.querySelectorAll('#mas-tipo button').forEach(b => b.classList.toggle('on', b.dataset.v === MAS.tipo));
+  document.querySelectorAll('#mas-canal button').forEach(b => b.classList.toggle('on', b.dataset.v === MAS.canal));
+  const b = MAS.borradores[MAS.tipo];
+  document.getElementById('mas-mensaje').value = b.mensaje;
+  document.getElementById('mas-asunto').value = b.asunto;
+  const opciones = MAS.tipo === 'opciones', mail = MAS.canal === 'Email';
+  document.getElementById('mas-bloque-opciones').style.display = opciones ? '' : 'none';
+  document.getElementById('mas-ayuda-prop').style.display = opciones ? '' : 'none';
+  document.getElementById('mas-fila-asunto').style.display = mail ? '' : 'none';
+  document.getElementById('mas-btn-copiar-mails').style.display = mail ? '' : 'none';
+  document.getElementById('mas-btn-cco').style.display = mail ? '' : 'none';
+  document.getElementById('mas-btn-sig').style.display = mail ? 'none' : '';
+  document.getElementById('mas-btn-registrar').style.display = 'none';   // aparece después de copiar el mensaje o abrir el mail a todos
+}
+
+// Lee lo que se escribió y vuelve a dibujar aviso, vista previa, resumen y lista de personas
+function masActualizar() {
+  const b = MAS.borradores[MAS.tipo];
+  b.mensaje = document.getElementById('mas-mensaje').value;
+  b.asunto = document.getElementById('mas-asunto').value;
+  MAS.marca = document.getElementById('mas-marca').value;
+  const mail = MAS.canal === 'Email';
+  const dest = masDestinatarios();
+  const ok = dest.filter(d => !d.motivo);
+  const problemas = masProblemas(dest);
+
+  const aviso = document.getElementById('mas-aviso');
+  aviso.style.display = problemas.length ? '' : 'none';
+  aviso.innerHTML = problemas.map(esc).join('<br>');
+
+  const primero = ok[0]?.c;
+  document.getElementById('mas-vista-para').textContent = primero ? nombreCompleto(primero) : 'la primera persona';
+  document.getElementById('mas-vista').textContent = (mail ? `Asunto: ${masAsunto(primero)}\n\n` : '') + masMensaje(primero);
+
+  const motivos = {};
+  dest.filter(d => d.motivo).forEach(d => { motivos[d.motivo] = (motivos[d.motivo] || 0) + 1; });
+  const afuera = Object.entries(motivos).map(([m, n]) => `${n} · ${esc(m.charAt(0).toLowerCase() + m.slice(1))}`).join(' | ');
+  document.getElementById('mas-resumen').innerHTML =
+    `<b>${ok.length}</b> de ${dest.length} se pueden contactar por ${mail ? 'email' : 'WhatsApp'}` + (afuera ? ` · quedan afuera: ${afuera}` : '') +
+    (mail ? '<br>El mail a todos (CCO) lleva un saludo general, sin el nombre de cada persona.' : '');
+  const conPriv = dest.filter(d => aceptoPrivacidad(d.c)).length;
+  document.getElementById('mas-solo-priv-txt').textContent = `Enviar solo a quienes aceptaron la política de privacidad (${conPriv} de ${dest.length})`;
+  document.getElementById('mas-prod-cuenta').textContent = `${MAS.productos.size} propiedad${MAS.productos.size === 1 ? '' : 'es'} elegida${MAS.productos.size === 1 ? '' : 's'}`;
+
+  renderColaMasiva(dest, problemas.length > 0);
+  const hechos = ok.filter(d => MAS.hechos.has(d.c.id)).length;
+  document.getElementById('mas-progreso').textContent = ok.length ? `${mail ? 'Registrados' : 'Abiertos'}: ${hechos} de ${ok.length}` : '';
+  const pendientes = ok.length - hechos;
+  const sig = document.getElementById('mas-btn-sig');
+  sig.textContent = `💬 Abrir el siguiente${pendientes ? ` (quedan ${pendientes})` : ''}`;
+  for (const id of ['mas-btn-sig', 'mas-btn-cco', 'mas-btn-registrar', 'mas-btn-copiar-mensaje']) document.getElementById(id).disabled = problemas.length > 0;
+  document.getElementById('mas-btn-copiar-mails').disabled = !ok.length;
+}
+
+function renderColaMasiva(dest, bloqueada) {
+  const cola = document.getElementById('mas-cola');
+  cola.classList.toggle('bloqueada', !!bloqueada);
+  const mail = MAS.canal === 'Email';
+  cola.innerHTML = dest.length ? dest.map(({ c, num, email, motivo }) => {
+    const hecho = MAS.hechos.has(c.id);
+    const ult = state.ultimoContacto.get(c.id);
+    const contacto = mail ? email : (num ? `+${num}` : c.telefono);
+    const sub = [contacto || '—', ult ? `último contacto ${fmtFecha(ult.created_at)}` : 'sin contactos registrados'].join(' · ');
+    const accion = motivo ? `<span class="mas-motivo">${esc(motivo)}</span>`
+      : `<button class="btn btn-sm" style="background:${mail ? '#4A90D9' : '#25D366'};color:#fff;white-space:nowrap" onclick="masAbrirUno('${esc(c.id)}')">${hecho ? '✓ Hecho · abrir otra vez' : (mail ? '✉️ Abrir mail' : '💬 Abrir chat')}</button>`;
+    return `<div class="mas-fila-dest${motivo ? ' excluido' : ''}${hecho ? ' hecho' : ''}">
+      <div class="mas-dest-nombre">${esc(nombreCompleto(c))}${aceptoPrivacidad(c) ? ` <span class="priv-mini" title="${esc(txtPrivacidad(c))}">✔</span>` : ''}<div class="mas-dest-sub">${esc(sub)}</div></div>
+      ${accion}
+    </div>`;
+  }).join('') : '<div class="empty-state" style="padding:24px"><p>No hay clientes elegidos.</p></div>';
+}
+
+// Lista de propiedades del catálogo para armar {propiedades}
+function renderListaMasiva() {
+  const cont = document.getElementById('mas-lista');
+  if (!cont || !catalogo) return;
+  const q = document.getElementById('mas-q').value.toLowerCase().trim();
+  const pagina = document.getElementById('mas-pagina').value;
+  const ticket = document.getElementById('mas-ticket').value;
+  const lista = catalogo
+    .filter(p => (!q || `${p.nombre} ${p.zona} ${p.tipo}`.toLowerCase().includes(q))
+      && (!pagina || p.pagina === pagina)
+      && (!ticket || (p.tickets || []).includes(ticket)))
+    .map(p => ({ p, n: MAS.interesados.get(p.codigo) || 0 }))
+    .sort((a, b) => b.n - a.n);                        // primero las que más consultaron los clientes elegidos
+  cont.innerHTML = lista.length ? lista.map(({ p, n }) => `
+    <label class="env-item">
+      <input type="checkbox" ${MAS.productos.has(p.codigo) ? 'checked' : ''} onchange="masToggleProducto('${esc(p.codigo)}', this.checked)">
+      <div>
+        <div class="env-nombre">${esc(p.nombre)}${n ? `<span class="env-badge">Consultaron ${n}</span>` : ''}</div>
+        <div class="env-meta">${esc(p.zona)} · ${esc(p.tipo)} · ${esc(p.precio)}${p.estado ? ' · ' + esc(p.estado) : ''}</div>
+      </div>
+    </label>`).join('') : '<div class="empty-state" style="padding:24px"><p>No hay propiedades con ese filtro.</p></div>';
+}
+
+function masToggleProducto(codigo, on) {
+  if (on) MAS.productos.add(codigo); else MAS.productos.delete(codigo);
+  masActualizar();
+}
+
+function masTipo(v) {
+  const b = MAS.borradores[MAS.tipo];
+  b.mensaje = document.getElementById('mas-mensaje').value;      // se guarda lo escrito antes de cambiar
+  b.asunto = document.getElementById('mas-asunto').value;
+  MAS.tipo = v;
+  masPintarControles();
+  masActualizar();
+  if (v === 'opciones') renderListaMasiva();
+}
+
+function masCanal(v) {
+  MAS.canal = v;
+  masPintarControles();
+  masActualizar();
+}
+
+function masRestaurar() {
+  MAS.borradores[MAS.tipo] = { ...PLANTILLAS_ENVIO[MAS.tipo] };
+  masPintarControles();
+  masActualizar();
+}
+
+async function abrirEnvioMasivo() {
+  const ids = clientesFiltrados().filter(c => state.seleccion.has(c.id)).map(c => c.id);
+  if (!ids.length) { toast('Primero tildá clientes de la lista'); return; }
+  MAS.ids = ids;
+  MAS.hechos = new Set();
+  MAS.productos = new Set();
+  for (const t of Object.keys(PLANTILLAS_ENVIO)) if (!MAS.borradores[t]) MAS.borradores[t] = { ...PLANTILLAS_ENVIO[t] };
+  const clientes = ids.map(id => state.clientes.find(c => c.id === id)).filter(Boolean);
+  MAS.interesados = new Map();
+  for (const c of clientes) for (const cod of proyectosDeCliente(c)) MAS.interesados.set(cod, (MAS.interesados.get(cod) || 0) + 1);
+  const tickets = [...new Set(clientes.map(c => perfilCliente(c).ticket).filter(Boolean))];
+  document.getElementById('mas-titulo').textContent = `Preparar envío a ${ids.length} cliente${ids.length === 1 ? '' : 's'}`;
+  document.getElementById('mas-q').value = '';
+  document.getElementById('mas-pagina').value = '';
+  document.getElementById('mas-ticket').value = tickets.length === 1 ? tickets[0] : '';
+  document.getElementById('mas-marca').value = MAS.marca;
+  document.getElementById('mas-solo-priv').checked = false;
+  masPintarControles();
+  openModal('modal-masivo');
+  masActualizar();
+  try {
+    await cargarCatalogo();
+    renderListaMasiva();
+  } catch (e) {
+    document.getElementById('mas-lista').innerHTML = `<div class="empty-state" style="padding:24px"><p>${esc(e.message)}</p></div>`;
+  }
+}
+
+async function copiarTexto(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* se prueba el otro método */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) { return false; }
+}
+
+// Qué queda anotado en el historial de cada cliente
+function masDescripcionHistorial(c) {
+  const marca = MARCAS_ENVIO[MAS.marca]?.nombre || '';
+  let detalle;
+  if (MAS.tipo === 'opciones') detalle = masProductosElegidos().map(p => p.nombre).join(', ');
+  else {
+    const parrafos = masRellenar(MAS.borradores[MAS.tipo].mensaje.replace(/\{propiedades\}/g, ''), null, { sinNombre: true }).split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+    const base = (parrafos[1] || parrafos[0] || '').replace(/\s+/g, ' ');
+    detalle = base.length > 140 ? base.slice(0, 137) + '…' : base;
+  }
+  return `Envío a varios · ${TIPOS_ENVIO[MAS.tipo]} · ${marca}${detalle ? ': ' + detalle : ''}`;
+}
+
+// Anota el envío en el historial de cada cliente (un solo pedido) y actualiza lo que se ve sin recargar todo
+async function masRegistrar(lista) {
+  const filas = lista.map(d => ({ cliente_id: d.c.id, tipo: MAS.canal, descripcion: masDescripcionHistorial(d.c) }));
+  try {
+    const r = await api('historial', 'POST', filas.length === 1 ? filas[0] : filas);
+    (Array.isArray(r) ? r : r ? [r] : []).forEach(f => { state.historial.unshift(f); state.ultimoContacto.set(f.cliente_id, f); });
+    if (document.getElementById('modal-masivo').classList.contains('open')) masActualizar();   // se ve el «último contacto» nuevo
+    return true;
+  } catch (e) {
+    toast('Se abrió el mensaje, pero no se pudo anotar en el historial: ' + e.message, 5000);
+    return false;
+  }
+}
+
+// Un chat de WhatsApp o un mail para una persona. Se abre al instante (antes de cualquier espera) para que el navegador lo permita.
+function masAbrirUno(id) {
+  const dest = masDestinatarios();
+  const problemas = masProblemas(dest);
+  if (problemas.length) { toast(problemas[0], 4000); return; }
+  const d = dest.find(x => x.c.id === id);
+  if (!d || d.motivo) return;
+  const texto = masMensaje(d.c);
+  const url = MAS.canal === 'WhatsApp'
+    ? `https://wa.me/${d.num}?text=${encodeURIComponent(texto)}`
+    : `mailto:${encodeURIComponent(d.email)}?subject=${encodeURIComponent(masAsunto(d.c))}&body=${encodeURIComponent(texto.replace(/\n/g, '\r\n'))}`;
+  const w = window.open(url, '_blank');
+  if (MAS.canal === 'WhatsApp' && !w) { toast('El navegador bloqueó la ventana. Permití las ventanas emergentes de este sitio y probá de nuevo.', 6000); return; }
+  try { if (w) w.opener = null; } catch (e) { /* ventana de otro sitio */ }
+  const nuevo = !MAS.hechos.has(id);
+  MAS.hechos.add(id);
+  masActualizar();
+  if (nuevo) masRegistrar([d]);
+}
+
+function masAbrirSiguiente() {
+  const sig = masDestinatarios().find(d => !d.motivo && !MAS.hechos.has(d.c.id));
+  if (!sig) { toast('Ya abriste todos los chats'); return; }
+  masAbrirUno(sig.c.id);
+}
+
+function mostrarRegistrarMasivo() { document.getElementById('mas-btn-registrar').style.display = ''; }
+
+async function masCopiarMails() {
+  const ok = masDestinatarios().filter(d => !d.motivo);
+  if (!ok.length) { toast('No hay mails para copiar'); return; }
+  const copiado = await copiarTexto(ok.map(d => d.email).join(', '));
+  toast(copiado ? `📋 Copié ${ok.length} mail${ok.length === 1 ? '' : 's'}` : 'No se pudo copiar. Probá de nuevo.');
+}
+
+async function masCopiarMensaje() {
+  const problemas = masProblemas(masDestinatarios());
+  if (problemas.length) { toast(problemas[0], 4000); return; }
+  const copiado = await copiarTexto(masMensaje(null, { sinNombre: true }));
+  toast(copiado ? '📋 Copié el mensaje (con saludo general, sin nombre)' : 'No se pudo copiar. Probá de nuevo.');
+  if (copiado) mostrarRegistrarMasivo();
+}
+
+// Un solo mail para todos, con los destinatarios en copia oculta (cada uno ve solo su dirección)
+async function masAbrirCCO() {
+  const dest = masDestinatarios();
+  const problemas = masProblemas(dest);
+  if (problemas.length) { toast(problemas[0], 4000); return; }
+  const ok = dest.filter(d => !d.motivo);
+  const texto = masMensaje(null, { sinNombre: true });
+  const url = `mailto:?bcc=${ok.map(d => encodeURIComponent(d.email)).join(',')}&subject=${encodeURIComponent(masAsunto(null, { sinNombre: true }))}&body=${encodeURIComponent(texto.replace(/\n/g, '\r\n'))}`;
+  if (url.length > 1900) {
+    // Son demasiadas direcciones para abrirlas en un solo enlace: se copian y se pegan en el campo CCO
+    const copiado = await copiarTexto(ok.map(d => d.email).join(', '));
+    toast(copiado ? 'Son muchos mails para abrirlos juntos. Copié las direcciones: pegalas en CCO y después copiá el mensaje.' : 'Son muchos mails para abrirlos juntos y no se pudieron copiar.', 7000);
+  } else window.open(url, '_blank');
+  mostrarRegistrarMasivo();
+}
+
+// Para cuando el envío se hizo por fuera (mail a todos, lista de difusión): queda anotado en cada historial
+async function masRegistrarTodos() {
+  const dest = masDestinatarios();
+  const problemas = masProblemas(dest);
+  if (problemas.length) { toast(problemas[0], 4000); return; }
+  const pendientes = dest.filter(d => !d.motivo && !MAS.hechos.has(d.c.id));
+  if (!pendientes.length) { toast('Ya está todo anotado en el historial'); return; }
+  if (await masRegistrar(pendientes)) {
+    pendientes.forEach(d => MAS.hechos.add(d.c.id));
+    masActualizar();
+    toast(`✅ Anotado en el historial de ${pendientes.length} cliente${pendientes.length === 1 ? '' : 's'}`);
+  }
 }
 
 

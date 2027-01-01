@@ -442,6 +442,16 @@
           <option value="descartado">Descartado</option>
         </select>
       </div>
+      <div class="form-row" id="f-priv-bloque" style="display:none">
+        <label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--ink);cursor:pointer">
+          <input type="checkbox" id="f-priv" style="width:auto" onchange="privFormCambio()"> Aceptó la política de privacidad
+          <span style="font-weight:400;color:var(--gray)">(por ejemplo, en un formulario de Meta)</span>
+        </label>
+        <div id="f-priv-fecha-fila" style="display:none;margin-top:8px">
+          <label for="f-priv-fecha">Fecha en que la aceptó</label>
+          <input id="f-priv-fecha" type="date">
+        </div>
+      </div>
       <div class="form-grid">
         <div class="form-row">
           <label>Ingresó por (emprendimiento)</label>
@@ -1514,7 +1524,7 @@ function renderDetalle(clienteId) {
             <div class="detail-field"><div class="detail-label">Email</div><div class="detail-value">${esc(c.email||'—')}</div></div>
             <div class="detail-field"><div class="detail-label">Origen</div><div class="detail-value">${esc(c.origen||'—')}</div></div>
             <div class="detail-field"><div class="detail-label">Ingreso</div><div class="detail-value">${fmtFecha(c.created_at)}</div></div>
-            <div class="detail-field"><div class="detail-label">Política de privacidad</div><div class="detail-value">${aceptoPrivacidad(c) ? `<span style="color:var(--green);font-weight:600">✔ Aceptada el ${fmtFecha(c.privacidad_aceptada_at)}</span>` : '<span style="color:var(--gray-light)">Sin registro de aceptación</span>'}</div></div>
+            <div class="detail-field"><div class="detail-label">Política de privacidad</div><div class="detail-value">${aceptoPrivacidad(c) ? `<span style="color:var(--green);font-weight:600">✔ Aceptada el ${fmtFecha(c.privacidad_aceptada_at)}</span>` : `<span style="color:var(--gray-light)">Sin registro de aceptación</span> <a class="mas-lnk" style="margin-left:4px" onclick="editarCliente(\'${esc(c.id)}\')" title="Abre la edición para marcar que aceptó la política (por ejemplo, en un formulario de Meta)">Marcar como aceptada</a>`}</div></div>
             ${c.ticket_interes ? `<div class="detail-field"><div class="detail-label">Ticket de interés</div><div class="detail-value">${esc(c.ticket_interes)}</div></div>` : ''}
             ${c.proyecto_interes ? `<div class="detail-field"><div class="detail-label">Proyecto de interés</div><div class="detail-value">${urlProyecto(c.proyecto_interes) ? `<a href="${esc(urlProyecto(c.proyecto_interes))}" target="_blank" rel="noopener">${esc(nombreProyecto(c.proyecto_interes))}</a>` : esc(nombreProyecto(c.proyecto_interes))}</div></div>` : ''}
             ${renderOrigenCliente(c)}
@@ -1597,6 +1607,35 @@ function verCliente(id) {
   render();
 }
 
+// Aceptación de la política de privacidad cargada a mano (clientes que no entraron por una página, por ejemplo los de un formulario de Meta)
+const tienePrivacidad = () => state.clientes.some(c => 'privacidad_aceptada_at' in c);   // false si la base todavía no tiene la columna
+const fechaLocal = d => new Date(d).toLocaleDateString('en-CA');                         // AAAA-MM-DD en hora local
+
+function pintarPrivacidadForm(valor) {
+  document.getElementById('f-priv-bloque').style.display = tienePrivacidad() ? '' : 'none';
+  document.getElementById('f-priv').checked = !!valor;
+  const fecha = document.getElementById('f-priv-fecha');
+  fecha.max = fechaLocal(new Date());
+  fecha.value = valor ? fechaLocal(valor) : '';
+  document.getElementById('f-priv-fecha-fila').style.display = valor ? '' : 'none';
+}
+
+function privFormCambio() {
+  const on = document.getElementById('f-priv').checked;
+  document.getElementById('f-priv-fecha-fila').style.display = on ? '' : 'none';
+  const fecha = document.getElementById('f-priv-fecha');
+  if (on && !fecha.value) fecha.value = fechaLocal(new Date());
+}
+
+// Valor a guardar: si no se tocó la fecha se conserva la original (con su hora exacta)
+function privacidadParaGuardar(original) {
+  if (!document.getElementById('f-priv').checked) return null;
+  const fecha = document.getElementById('f-priv-fecha').value;
+  if (original && (!fecha || fecha === fechaLocal(original))) return original;
+  if (!fecha || fecha >= fechaLocal(new Date())) return new Date().toISOString();   // hoy (o una fecha futura mal escrita): queda con la hora actual
+  return new Date(`${fecha}T12:00:00`).toISOString();
+}
+
 function openModalNuevoCliente() {
   document.getElementById('f-id').value = '';
   document.getElementById('f-nombre').value = '';
@@ -1608,6 +1647,7 @@ function openModalNuevoCliente() {
   document.getElementById('f-temperatura').value = 'tibio';
   document.getElementById('f-etapa').value = 'nuevo';
   document.getElementById('f-notas').value = '';
+  pintarPrivacidadForm(null);
   llenarOrigen('', '');
   document.getElementById('modal-cliente-title').textContent = 'Nuevo cliente';
   openModal('modal-cliente');
@@ -1631,6 +1671,7 @@ function editarCliente(id) {
   document.getElementById('f-temperatura').value = c.temperatura || 'tibio';
   document.getElementById('f-etapa').value = c.etapa || 'nuevo';
   document.getElementById('f-notas').value = c.notas || '';
+  pintarPrivacidadForm(c.privacidad_aceptada_at);
   llenarOrigen(c.emprendimiento_origen_id || '', c.unidad_origen_id || '');
   document.getElementById('modal-cliente-title').textContent = 'Editar cliente';
   openModal('modal-cliente');
@@ -1652,6 +1693,7 @@ async function guardarCliente() {
     emprendimiento_origen_id: document.getElementById('f-emp-origen').value || null,
     unidad_origen_id: document.getElementById('f-uni-origen').value || null,
   };
+  if (tienePrivacidad()) data.privacidad_aceptada_at = privacidadParaGuardar(id ? state.clientes.find(x => x.id === id)?.privacidad_aceptada_at : null);
   try {
     if (id) {
       await api(`clientes?id=eq.${id}`, 'PATCH', data);
